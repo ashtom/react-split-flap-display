@@ -1,0 +1,30 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "9b67850b2d81",
+  "strategy": "manual-commit",
+  "branch": "remove-stray-demo-screenshots",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "demo-configurator-screenshot.png",
+    "demo-desktop-aligned.png",
+    "demo-desktop-fixed.png",
+    "demo-mobile-aligned.png",
+    "demo-mobile-fixed.png",
+    "demo-screenshot.png"
+  ],
+  "sessions": [
+    {
+      "metadata": "/9b/67850b2d81/0/metadata.json",
+      "transcript": "/9b/67850b2d81/0/full.jsonl",
+      "content_hash": "/9b/67850b2d81/0/content_hash.txt",
+      "prompt": "/9b/67850b2d81/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 288,
+    "cache_creation_tokens": 8578,
+    "cache_read_tokens": 1459746,
+    "output_tokens": 8072,
+    "api_call_count": 15
+  }
+}
