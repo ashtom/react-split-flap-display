@@ -1,0 +1,1 @@
+Monitor https://github.com/redacted-user/react-split-flap/pull/3 for feedback from Copilot, address its feedback, resolve the comments, then assign it to Copilot again and loop until it finds no more issues.

@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.7.6-nightly.202606090725.7ef77eaf",
+  "checkpoint_id": "56a9144d1f56",
+  "strategy": "manual-commit",
+  "branch": "redesign-demo-sidebar",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "CHANGELOG.md",
+    "README.md",
+    "demo/main.tsx",
+    "package.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/56/a9144d1f56/0/metadata.json",
+      "transcript": "/56/a9144d1f56/0/full.jsonl",
+      "content_hash": "/56/a9144d1f56/0/content_hash.txt",
+      "prompt": "/56/a9144d1f56/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 6842,
+    "cache_creation_tokens": 46595,
+    "cache_read_tokens": 605542,
+    "output_tokens": 7852,
+    "api_call_count": 17
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "cli_version": "0.7.6-nightly.202606090725.7ef77eaf",
+  "checkpoint_id": "56a9144d1f56",
+  "session_id": "3c8ab3e2-5e77-48a2-92d1-58c19ca30bb6",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T04:24:03.554179Z",
+  "branch": "redesign-demo-sidebar",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "demo/main.tsx",
+    "README.md",
+    "package.json",
+    "CHANGELOG.md"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5",
+  "turn_id": "075bd7551c4e",
+  "token_usage": {
+    "input_tokens": 6842,
+    "cache_creation_tokens": 46595,
+    "cache_read_tokens": 605542,
+    "output_tokens": 7852,
+    "api_call_count": 17
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T04:24:03.554084Z",
+    "agent_lines": 48,
+    "agent_removed": 9,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 48,
+    "total_lines_changed": 57,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 26,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/settings.local.json": 26
+      }
+    }
+  ]
+}
