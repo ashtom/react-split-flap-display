@@ -1,5 +1,1 @@
-Still not much better. Next do #3.
-
----
-
 Stagger even more, so there are at most 4 active rows.
