@@ -1,5 +1,1 @@
-You didn't fix it, the exact same thing still happens. It should be icon, then M, N, and O. Instead, the O is already there before the icon disappears.
-
----
-
 It's better now, but the M and N frames are still being dropped half the time. Any other ideas?
