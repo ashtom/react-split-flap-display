@@ -1,0 +1,1 @@
+When tapping with the tab key through the elements, some of them have a purple'ish focus ring, others a blue one. Make this consistent with the color palette. Also, the sliders don't show the focus at all. Make the knob colored for this case.
