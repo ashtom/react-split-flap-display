@@ -1,0 +1,17 @@
+Run entire doctor and fix all issues
+
+---
+
+<send_user_message_question_reply>
+[{"answer":"Yes, refresh both and preserve unrelated settings","question":"`entire doctor` found outdated Codex and Claude Code hooks. Entire’s instructions require approval for setup commands. May I run `entire agent add codex` and `entire agent add claude-code` here, using `--force` only if needed after backing up the current settings?","questionItemId":"[\"request_user_input_async\",\"call_2c469515d3b24a4e9b0f30da9745e383\",0]"}]
+</send_user_message_question_reply>
+
+---
+
+<send_user_message_question_reply>
+[{"answer":"Yes, approve those Entire hooks here","question":"Both hook files are current. Codex separately requires local approval before running the three new Entire hooks and the updated startup command. May I use Codex’s `/hooks` review to trust only this repo’s `SessionEnd`, `SubagentStart`, `SubagentStop`, and `SessionStart` commands?","questionItemId":"[\"request_user_input_async\",\"call_220335068603430481fd2910e13f9594\",0]"}]
+</send_user_message_question_reply>
+
+---
+
+Commit/push
