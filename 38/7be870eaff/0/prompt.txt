@@ -1,9 +1,1 @@
-Do a git pull, then commit/push
-
----
-
-Deploy the latest to Vercel
-
----
-
 Look at https://preview.invalid/ – flip flap display doesn't work, neither in Safari nor in Chrome
