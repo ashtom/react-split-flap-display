@@ -1,0 +1,83 @@
+Fix: WebGL renderer paints the center seam at the atlas origin instead of per-card
+
+  Summary
+
+  With renderer="webgl", the center-gap seam line is missing on every card except one. It only appears on whichever glyph happens to be baked first into the atlas. The DOM and
+  2D-canvas renderers are unaffected. This is a regression from commit 034febdf ("Fix glyph centering at small sizes…"), which rewrote the seam to draw in device pixels.
+
+  Root cause
+
+  In src/renderer/scene.ts, paintCard() now draws the seam after resetting the transform to the absolute identity origin for device-pixel snapping:
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);   // <-- discards any existing translate
+  const wDev = Math.round(w * dpr);
+  const cDev = Math.round((h / 2) * dpr);
+  const t = Math.max(1, Math.round(dpr));
+  ctx.fillStyle = theme.seam;
+  ctx.fillRect(0, cDev, wDev, t);        // <-- always atlas (0,0)
+  if (theme.seamLines >= 2) {
+    ctx.fillStyle = theme.seamShadow;
+    ctx.fillRect(0, cDev - t, wDev, t);
+  }
+  ctx.restore();
+
+  The WebGL renderer (src/WebglSplitFlap.tsx, rebuildAtlas) bakes all glyphs into a single atlas canvas, positioning each card with a translate before calling paintCard:
+
+  ctx.translate(px, py);   // this card's slot in the atlas
+  ctx.scale(dpr, dpr);
+  paintCard(ctx, theme.cellWidthPx, theme.cellHeightPx, entry.char, …, dpr);
+
+  paintCard's setTransform(1,0,0,1,0,0) throws away that translate(px, py), so the seam fillRect lands at the atlas's top-left (the slot at index 0) for every glyph. Net
+  effect: only the glyph baked at slot 0 gets a seam; all others get none. (Whichever character is encountered first across the rows' alphabets ends up at slot 0 — e.g. a
+  leading space, if the alphabet starts with one.)
+
+  The other renderers don't hit this:
+  - 2D canvas (createCardSprite) calls paintCard on a per-character sprite canvas with only scale(dpr) and no translate, so the identity reset is harmless.
+  - DOM draws the seam with CSS pseudo-elements (.rsf-cell::after / ::before), not paintCard.
+
+  It affects both seamLines={1} and seamLines={2} (both lines are misplaced).
+
+  Fix
+
+  Preserve the current transform's translation when snapping to the device grid. Read the active matrix and offset the fills by its translation (m.e, m.f), which are already in
+  device pixels:
+
+  ctx.save();
+  const m = ctx.getTransform();          // m.e/m.f = atlas translate(px, py); 0 for single-sprite canvas
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const wDev = Math.round(w * dpr);
+  const cDev = Math.round((h / 2) * dpr);
+  const t = Math.max(1, Math.round(dpr));
+  ctx.fillStyle = theme.seam;
+  ctx.fillRect(m.e, m.f + cDev, wDev, t);
+  if (theme.seamLines >= 2) {
+    ctx.fillStyle = theme.seamShadow;
+    ctx.fillRect(m.e, m.f + cDev - t, wDev, t);
+  }
+  ctx.restore();
+
+  This keeps the device-pixel snapping the original commit was after, while landing the seam in the correct atlas slot. The 2D-canvas path is unchanged (m.e === m.f === 0).
+  Apply the same offset to anything else in paintCard that draws under setTransform(identity) (verify the glyph/baseline code in the same function doesn't have the same latent
+  issue in the atlas path).
+
+  Reproduce
+
+  - The demo defaults to the DOM renderer, where the bug is invisible. Switch to WebGL: ?renderer=webgl (or the renderer segmented control in demo/main.tsx).
+  - Render a value with several distinct characters (e.g. HELLO) at a settled state.
+  - Before fix: the horizontal seam line shows on only one card. After fix: every card shows it.
+  - Test at both seamLines={1} and seamLines={2}.
+
+  Verification notes
+
+  - This is WebGL-specific, so headless browsers without GPU WebGL may fall back to the 2D canvas and not reproduce it. Verify in a real browser (or a headed run) with
+  ?renderer=webgl.
+  - Sanity-check all three renderers (dom, canvas, webgl) render an identical seam after the fix, at dpr 1 and 2.
+  - Add a regression test if feasible: bake a 2+ character atlas via the WebGL path (or directly exercise paintCard with a non-identity pre-translate) and assert seam pixels
+  exist within each card's slot, not just the first.
+
+  Files
+
+  - src/renderer/scene.ts — paintCard() seam block (the fix).
+  - src/WebglSplitFlap.tsx — rebuildAtlas() shows the pre-translate that exposes the bug (context, likely no change needed).
+  - demo/main.tsx — renderer + seamLines controls for manual verification.
