@@ -1,0 +1,5 @@
+Change the project name to react-split-flap-display. Make sure you catch all mentions of the old name.
+
+---
+
+Review the README for readibility and usefulness to the developer that is seeing it the first time. Especially the introduction seems to be focussed on the original prompt that created the project, not on what the component does. When you have a revision, ask Codex what it thinks and loop at least 3 times to improve the quality.

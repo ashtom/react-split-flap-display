@@ -1,0 +1,28 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "3562ac11e492",
+  "strategy": "manual-commit",
+  "branch": "rename-to-react-split-flap-display",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "README.md",
+    "demo/main.tsx",
+    "docs/comparison-akira02.md",
+    "package.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/35/62ac11e492/0/metadata.json",
+      "transcript": "/35/62ac11e492/0/full.jsonl",
+      "content_hash": "/35/62ac11e492/0/content_hash.txt",
+      "prompt": "/35/62ac11e492/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 7534,
+    "cache_creation_tokens": 142543,
+    "cache_read_tokens": 1594763,
+    "output_tokens": 25397,
+    "api_call_count": 33
+  }
+}
