@@ -1,5 +1,1 @@
-Allow newlines in the text field.
-
----
-
 Add a button next to Replay to Hide/Show the settings. Auto-hide them when clicking Replay on mobile.
