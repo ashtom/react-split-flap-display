@@ -1,0 +1,1 @@
+[Image #4] [Image #5] I don't know what you are smoking, but first check and both 1px and 2px with WebGL are widely off, see screenshots from Chrome. That's way more than 0.25px and easily noticeable with the bare eye and no zoom. Suggest what to do here given this is the 10th iteration on this and you are just unable to solve this without me asking again and again.
