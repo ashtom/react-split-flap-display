@@ -1,0 +1,87 @@
+{
+  "cli_version": "0.7.6-nightly.202606090725.7ef77eaf",
+  "checkpoint_id": "0e173c0caa89",
+  "session_id": "0d35ef3e-b11a-4cc3-afb6-3d2ba6a1b435",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T04:16:56.001665Z",
+  "branch": "redesign-demo-sidebar",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    "demo/main.tsx",
+    "demo/styles.css",
+    "src/SplitFlapDisplay.tsx"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-fable-5",
+  "turn_id": "97e4041ad1ba",
+  "token_usage": {
+    "input_tokens": 7260,
+    "cache_creation_tokens": 98892,
+    "cache_read_tokens": 2336178,
+    "output_tokens": 32762,
+    "api_call_count": 34
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-claude-code-simplify-2000-01-01T04:16:24.178656Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "simplify"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "882a19661e2b",
+      "timestamp": "2000-01-01T04:16:24.178656Z",
+      "native": {
+        "command": "/simplify"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/simplify",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T04:16:56.001566Z",
+    "agent_lines": 169,
+    "agent_removed": 239,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 169,
+    "total_lines_changed": 408,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 26,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".claude/settings.local.json": 26
+      }
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 26,
+      "user_lines_removed": 0,
+      "agent_lines_added": 169,
+      "agent_lines_removed": 239,
+      "user_added_per_file": {
+        ".claude/settings.local.json": 26
+      }
+    }
+  ]
+}
