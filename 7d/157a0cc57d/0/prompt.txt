@@ -1,9 +1,1 @@
-commit/push, start a new branch, store the optimization plan in docs/optimization.md, then start with fix #1.
-
----
-
-What's the Vercel preview URL for the branch?
-
----
-
 It's better, but not by much. Let's do #2 now.
