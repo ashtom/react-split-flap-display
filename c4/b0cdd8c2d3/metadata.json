@@ -1,0 +1,27 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "c4b0cdd8c2d3",
+  "strategy": "manual-commit",
+  "branch": "optimize-large-display-animation",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "demo/main.tsx",
+    "docs/optimization.md",
+    "src/SplitFlapDisplay.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/c4/b0cdd8c2d3/0/metadata.json",
+      "transcript": "/c4/b0cdd8c2d3/0/full.jsonl",
+      "content_hash": "/c4/b0cdd8c2d3/0/content_hash.txt",
+      "prompt": "/c4/b0cdd8c2d3/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 64639,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2537984,
+    "output_tokens": 6351,
+    "api_call_count": 16
+  }
+}
