@@ -1,0 +1,9 @@
+Hm, not seeing much of a difference when disabling it. It really starts stuttering when the 5th and 6th row become active. Profile this again and provide more details.
+
+---
+
+If you look at optimization #7, can you do that even when the icon checkbox is enabled?
+
+---
+
+Ok, move off into a new branch for this and follow your suggestion.
