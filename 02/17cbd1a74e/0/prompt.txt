@@ -1,0 +1,5 @@
+I can see the next letters below the Marvin icon and they finish on O even though Marvin is still visible. So this doesn't work.
+
+---
+
+You didn't fix it, the exact same thing still happens. It should be icon, then M, N, and O. Instead, the O is already there before the icon disappears.

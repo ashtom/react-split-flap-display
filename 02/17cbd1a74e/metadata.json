@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "0217cbd1a74e",
+  "strategy": "manual-commit",
+  "branch": "optimize-row-timeline-icon-overlay",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "src/SplitFlapDisplay.tsx",
+    "src/styles.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/02/17cbd1a74e/0/metadata.json",
+      "transcript": "/02/17cbd1a74e/0/full.jsonl",
+      "content_hash": "/02/17cbd1a74e/0/content_hash.txt",
+      "prompt": "/02/17cbd1a74e/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 21392,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1266816,
+    "output_tokens": 4453,
+    "api_call_count": 11
+  }
+}
