@@ -1,0 +1,1 @@
+[Image #1] The 1-line option has the letters no longer aligned with the center. Screenshot is the WebGL renderer. Test all renderers. Also, while you are at it, the 2px option doesn't look like 2px and some renderers seem to have a halo line in the middle. Zoom in if you can't see it.
