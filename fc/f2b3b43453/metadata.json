@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "fcf2b3b43453",
+  "strategy": "manual-commit",
+  "branch": "oidc-trusted-publishing",
+  "checkpoints_count": 2,
+  "files_touched": [
+    ".github/workflows/publish.yml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/fc/f2b3b43453/0/metadata.json",
+      "transcript": "/fc/f2b3b43453/0/full.jsonl",
+      "content_hash": "/fc/f2b3b43453/0/content_hash.txt",
+      "prompt": "/fc/f2b3b43453/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 143,
+    "cache_creation_tokens": 163805,
+    "cache_read_tokens": 1075964,
+    "output_tokens": 5628,
+    "api_call_count": 7
+  }
+}
