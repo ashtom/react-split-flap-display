@@ -1,0 +1,32 @@
+{
+  "cli_version": "0.6.3",
+  "checkpoint_id": "3e3d53e9328b",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "README.md",
+    "demo/main.tsx",
+    "src/CanvasSplitFlap.tsx",
+    "src/SplitFlapDisplay.tsx",
+    "src/WebglSplitFlap.tsx",
+    "src/renderer/scene.ts",
+    "src/styles.css",
+    "tests/render.test.mjs"
+  ],
+  "sessions": [
+    {
+      "metadata": "/3e/3d53e9328b/0/metadata.json",
+      "transcript": "/3e/3d53e9328b/0/full.jsonl",
+      "content_hash": "/3e/3d53e9328b/0/content_hash.txt",
+      "prompt": "/3e/3d53e9328b/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 8481,
+    "cache_creation_tokens": 185258,
+    "cache_read_tokens": 3769833,
+    "output_tokens": 22011,
+    "api_call_count": 50
+  }
+}

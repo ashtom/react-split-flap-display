@@ -1,0 +1,5 @@
+Add a customization option to all renderers that makes the center gap between flaps 1 line high, not 2 lines. Update the demo app with this option.
+
+---
+
+deploy the vercel previewq

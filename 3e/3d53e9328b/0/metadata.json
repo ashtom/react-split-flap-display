@@ -1,0 +1,67 @@
+{
+  "cli_version": "0.6.3",
+  "checkpoint_id": "3e3d53e9328b",
+  "session_id": "168461fc-3bf6-4296-8984-a5d9e6706701",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T01:00:34.305288Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "README.md",
+    "demo/main.tsx",
+    "src/CanvasSplitFlap.tsx",
+    "src/SplitFlapDisplay.tsx",
+    "src/WebglSplitFlap.tsx",
+    "src/renderer/scene.ts",
+    "src/styles.css",
+    "tests/render.test.mjs"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-4-8[1m]",
+  "turn_id": "8dd5edd87de1",
+  "token_usage": {
+    "input_tokens": 8481,
+    "cache_creation_tokens": 185258,
+    "cache_read_tokens": 3769833,
+    "output_tokens": 22011,
+    "api_call_count": 50
+  },
+  "session_metrics": {
+    "turn_count": 2
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T01:00:34.305104Z",
+    "agent_lines": 81,
+    "agent_removed": 6,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 81,
+    "total_lines_changed": 87,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 81,
+      "agent_lines_removed": 6
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 81,
+      "agent_lines_removed": 6
+    }
+  ]
+}
