@@ -1,9 +1,1 @@
-Skip optimiziation 4, instead do 5 next.
-
----
-
-This last optimization made it worse, not better. Think about the reason behind it.
-
----
-
 Revert #5. I don't like #6 though. Come up with other options.
