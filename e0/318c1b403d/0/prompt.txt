@@ -1,9 +1,1 @@
-When do a newline, still animate that line in the display.
-
----
-
-At 12 rows and 24 columns, the animation drops a lot of frames. Any ideas on how to make this better?
-
----
-
 commit/push, start a new branch, store the optimization plan in docs/optimization.md, then start with fix #1.
