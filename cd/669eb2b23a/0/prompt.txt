@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>buorrxwue</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/tmp/claude-user/REDACTED_WORKSPACE/42f8a060-51eb-4993-af6c-6f4e963cc9f7/tasks/buorrxwue.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait for new Copilot review (round 2)" completed (exit code 0)</summary>
+</task-notification>
