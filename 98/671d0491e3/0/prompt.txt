@@ -1,9 +1,1 @@
-Move the Rows/Cells slides to the left side under a separate "SIZE" legend and increase the height of the textfield on the right to match the new settings height. Validate this with screenshots.
-
----
-
-The Replay hover state is bad on both dark and light mode.
-
----
-
 The flight display doesn't always fit into the visible area anymore, especially when going to more than 17 characters. Dynamically adjust the size of the digits to always make all columns fit the visible area. Also, allow up to 12 rows, not just 5. Have no extra space above the flight display.
