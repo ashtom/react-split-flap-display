@@ -1,0 +1,5 @@
+Add an option to the component and the demo app to center the text vertically across the rows. For consistency, then also add botton alignment. The demo app then should have two settings, horizontal alignment (left, center, right) and vertical alignement (top, center, bottom).
+
+---
+
+Change the demo app default text to "TURN SESSIONS INTO A SEARCHABLE LIBRARY". Also pick WebGL as default renderer (for both component and demo).
