@@ -1,5 +1,1 @@
-Ugh, the left side settings layout is bad now. Make the slides in SIZE be side-by-side, then MOTION and ICON below it.
-
----
-
 Don't constrain the height of the display, always make the width fit though.
