@@ -1,0 +1,9 @@
+I like step #9 next. Do that.
+
+---
+
+Does the checkbox "Add Marvin to animation" properly disable the icon path?
+
+---
+
+Hm, not seeing much of a difference when disabling it. It really starts stuttering when the 5th and 6th row become active. Profile this again and provide more details.
