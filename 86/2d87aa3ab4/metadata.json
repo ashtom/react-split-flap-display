@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "862d87aa3ab4",
+  "strategy": "manual-commit",
+  "branch": "readme-sessions-copy",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "README.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/86/2d87aa3ab4/0/metadata.json",
+      "transcript": "/86/2d87aa3ab4/0/full.jsonl",
+      "content_hash": "/86/2d87aa3ab4/0/content_hash.txt",
+      "prompt": "/86/2d87aa3ab4/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 6,
+    "cache_creation_tokens": 1891,
+    "cache_read_tokens": 317831,
+    "output_tokens": 2026,
+    "api_call_count": 3
+  }
+}
