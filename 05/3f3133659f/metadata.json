@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "053f3133659f",
+  "strategy": "manual-commit",
+  "branch": "rename-to-react-split-flap-display",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "README.md",
+    "demo/main.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/05/3f3133659f/0/metadata.json",
+      "transcript": "/05/3f3133659f/0/full.jsonl",
+      "content_hash": "/05/3f3133659f/0/content_hash.txt",
+      "prompt": "/05/3f3133659f/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 280,
+    "cache_creation_tokens": 71538,
+    "cache_read_tokens": 822128,
+    "output_tokens": 5349,
+    "api_call_count": 11
+  }
+}

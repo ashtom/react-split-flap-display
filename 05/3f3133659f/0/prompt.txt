@@ -1,0 +1,11 @@
+Yes, open a PR, ask Copilot for a review, address and resolve all findings, then assign to Copilot again. Rinse and repeat until Copilot runs out of findings.
+
+---
+
+<task-notification>
+<task-id>bqn53c19n</task-id>
+<tool-use-id>toolu_01JSt11o6125V2zM1jJBBPdz</tool-use-id>
+<output-file>/tmp/claude-user/REDACTED_WORKSPACE/42f8a060-51eb-4993-af6c-6f4e963cc9f7/tasks/bqn53c19n.output</output-file>
+<status>completed</status>
+<summary>Background command "Wait until Copilot submits a review" completed (exit code 0)</summary>
+</task-notification>
