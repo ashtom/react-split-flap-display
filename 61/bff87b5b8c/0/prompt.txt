@@ -1,5 +1,1 @@
-Remove the label "Displayed text" and make the input field a smaller height, so both left and right side of the settings have the same height.
-
----
-
 Rename "Icon Pass" to "Add Marvin to animation"
