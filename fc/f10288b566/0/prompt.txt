@@ -1,9 +1,1 @@
-Hm, revert back the last change, it looks bad. The problem must be something else as even with the change, a 12x24 board is very slow. Think about how rows that aren't activelye animated are slowing down the animation.
-
----
-
-Why is the row stagger a range, not a fixed value?
-
----
-
 Change the max threshold from 288 to 216 and increase the upper value of the range from 90 to 180ms.
