@@ -1,0 +1,1 @@
+Also, the README has "pnpm add react-split-flap-display" - how does the package get onto npm? Do you have a CI flow for that or did you make this up?
