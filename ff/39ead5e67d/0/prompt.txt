@@ -1,0 +1,5 @@
+Change the max threshold from 288 to 216 and increase the upper value of the range from 90 to 180ms.
+
+---
+
+Skip optimiziation 4, instead do 5 next.
