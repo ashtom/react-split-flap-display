@@ -1,0 +1,57 @@
+{
+  "cli_version": "0.6.3",
+  "checkpoint_id": "dbfa75647422",
+  "session_id": "60b1b55b-511b-4419-b874-db0b6d9aac1c",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T01:25:03.740865Z",
+  "branch": "redesign-demo-sidebar",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "demo/main.tsx",
+    "demo/styles.css"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-4-8[1m]",
+  "turn_id": "b840c7284102",
+  "token_usage": {
+    "input_tokens": 9987,
+    "cache_creation_tokens": 362187,
+    "cache_read_tokens": 2614929,
+    "output_tokens": 55332,
+    "api_call_count": 30
+  },
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T01:25:03.740353Z",
+    "agent_lines": 1016,
+    "agent_removed": 656,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 1016,
+    "total_lines_changed": 1672,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 12,
+      "user_lines_removed": 0,
+      "agent_lines_added": 1016,
+      "agent_lines_removed": 656,
+      "user_added_per_file": {
+        ".claude/settings.local.json": 12
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.6.3",
+  "checkpoint_id": "dbfa75647422",
+  "strategy": "manual-commit",
+  "branch": "redesign-demo-sidebar",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "demo/main.tsx",
+    "demo/styles.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/db/fa75647422/0/metadata.json",
+      "transcript": "/db/fa75647422/0/full.jsonl",
+      "content_hash": "/db/fa75647422/0/content_hash.txt",
+      "prompt": "/db/fa75647422/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 9987,
+    "cache_creation_tokens": 362187,
+    "cache_read_tokens": 2614929,
+    "output_tokens": 55332,
+    "api_call_count": 30
+  }
+}
