@@ -1,0 +1,58 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "5469c94ed3d0",
+  "session_id": "a1054c91-9cc5-4236-9960-ee40b0f3b470",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T00:15:54.773801Z",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "demo/main.tsx",
+    "demo/styles.css",
+    "src/styles.css"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "3a651a7d40ce",
+  "checkpoint_transcript_start": 793,
+  "transcript_lines_at_start": 793,
+  "token_usage": {
+    "input_tokens": 101708,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 3393664,
+    "output_tokens": 3811,
+    "api_call_count": 20
+  },
+  "session_metrics": {
+    "turn_count": 6
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T00:15:54.773549Z",
+    "agent_lines": 0,
+    "agent_removed": 2,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 8,
+    "total_committed": 1,
+    "total_lines_changed": 10,
+    "agent_percentage": 20,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 8,
+      "user_lines_removed": 8,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        "demo/styles.css": 5,
+        "src/styles.css": 3
+      },
+      "user_removed_per_file": {
+        "demo/styles.css": 5,
+        "src/styles.css": 3
+      }
+    }
+  ]
+}
