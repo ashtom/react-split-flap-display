@@ -1,5 +1,1 @@
-The flight display doesn't always fit into the visible area anymore, especially when going to more than 17 characters. Dynamically adjust the size of the digits to always make all columns fit the visible area. Also, allow up to 12 rows, not just 5. Have no extra space above the flight display.
-
----
-
 Ugh, the left side settings layout is bad now. Make the slides in SIZE be side-by-side, then MOTION and ICON below it.
