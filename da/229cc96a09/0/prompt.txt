@@ -1,5 +1,1 @@
-Look at https://preview.invalid/ – flip flap display doesn't work, neither in Safari nor in Chrome
-
----
-
 The theme switcher doesn't work quite right. The text display is always dark, the number display is always light. And what is the speed slider supposed to do?
