@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "bbe2453f8250",
+  "strategy": "manual-commit",
+  "branch": "optimize-row-timeline-icon-overlay",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "src/styles.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/bb/e2453f8250/0/metadata.json",
+      "transcript": "/bb/e2453f8250/0/full.jsonl",
+      "content_hash": "/bb/e2453f8250/0/content_hash.txt",
+      "prompt": "/bb/e2453f8250/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 111212,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1179648,
+    "output_tokens": 3889,
+    "api_call_count": 12
+  }
+}
