@@ -1,0 +1,1 @@
+Add an option to the component and the demo to left align the text.
