@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "737f35d4d360",
+  "strategy": "manual-commit",
+  "branch": "optimize-large-display-animation",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "docs/optimization.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/73/7f35d4d360/0/metadata.json",
+      "transcript": "/73/7f35d4d360/0/full.jsonl",
+      "content_hash": "/73/7f35d4d360/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 29649,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1828736,
+    "output_tokens": 1705,
+    "api_call_count": 9
+  }
+}

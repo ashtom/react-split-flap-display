@@ -1,0 +1,39 @@
+{
+  "cli_version": "0.6.3-nightly.202605230703.a14451db",
+  "checkpoint_id": "737f35d4d360",
+  "session_id": "a1054c91-9cc5-4236-9960-ee40b0f3b470",
+  "strategy": "manual-commit",
+  "created_at": "2000-01-01T00:17:57.716178Z",
+  "branch": "optimize-large-display-animation",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "docs/optimization.md"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "f82301f5776e",
+  "checkpoint_transcript_start": 2767,
+  "transcript_lines_at_start": 2767,
+  "token_usage": {
+    "input_tokens": 29649,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1828736,
+    "output_tokens": 1705,
+    "api_call_count": 9
+  },
+  "session_metrics": {
+    "turn_count": 26
+  },
+  "initial_attribution": {
+    "calculated_at": "2000-01-01T00:17:57.714695Z",
+    "agent_lines": 21,
+    "agent_removed": 6,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 21,
+    "total_lines_changed": 27,
+    "agent_percentage": 100,
+    "metric_version": 2
+  }
+}
