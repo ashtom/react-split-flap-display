@@ -1,0 +1,1 @@
+I want to deploy this app to Vercel via the Vercel CLI. Figure out how.
