@@ -1,0 +1,5 @@
+Don't constrain the height of the display, always make the width fit though.
+
+---
+
+Allow newlines in the text field.
