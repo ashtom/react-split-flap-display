@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.6.3",
+  "checkpoint_id": "d5625d4a3f22",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "src/WebglSplitFlap.tsx",
+    "src/renderer/scene.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/d5/625d4a3f22/0/metadata.json",
+      "transcript": "/d5/625d4a3f22/0/full.jsonl",
+      "content_hash": "/d5/625d4a3f22/0/content_hash.txt",
+      "prompt": "/d5/625d4a3f22/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 1122,
+    "cache_creation_tokens": 76845,
+    "cache_read_tokens": 5267254,
+    "output_tokens": 45900,
+    "api_call_count": 38
+  }
+}
