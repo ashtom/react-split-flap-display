@@ -1,5 +1,1 @@
-Ok, move off into a new branch for this and follow your suggestion.
-
----
-
 I can see the next letters below the Marvin icon and they finish on O even though Marvin is still visible. So this doesn't work.
