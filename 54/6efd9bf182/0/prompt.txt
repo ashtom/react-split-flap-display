@@ -1,5 +1,1 @@
-Rename "Icon Pass" to "Add Marvin to animation"
-
----
-
 In mobile mode, reduce the margin around the display, so the digits can be bigger.
