@@ -1,0 +1,9 @@
+/fewer-permission-prompts
+
+---
+
+What's the Vercel preview URL again?
+
+---
+
+I don’t like the color scheme of the buttons and settings. Change it to an orange/purple gradient like you can see on stripe.com.
