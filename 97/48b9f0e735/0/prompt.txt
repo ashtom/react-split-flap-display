@@ -1,0 +1,1 @@
+Merge them all, then set up the publish workflow

@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.7.6-nightly.202606120747.5d41fa61",
+  "checkpoint_id": "9748b9f0e735",
+  "strategy": "manual-commit",
+  "branch": "add-publish-workflow",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".github/workflows/publish.yml"
+  ],
+  "sessions": [
+    {
+      "metadata": "/97/48b9f0e735/0/metadata.json",
+      "transcript": "/97/48b9f0e735/0/full.jsonl",
+      "content_hash": "/97/48b9f0e735/0/content_hash.txt",
+      "prompt": "/97/48b9f0e735/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 3728,
+    "cache_creation_tokens": 12526,
+    "cache_read_tokens": 791535,
+    "output_tokens": 7274,
+    "api_call_count": 6
+  }
+}
