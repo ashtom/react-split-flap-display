@@ -111,11 +111,12 @@ h1 {
 
 .settings-grid {
   display: grid;
-  align-items: start;
+  align-items: stretch;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas:
     "display theme content content"
-    "motion icon content content";
+    "size motion content content"
+    "icon icon content content";
   gap: 0.875rem;
 }
 
@@ -139,6 +140,8 @@ h1 {
 
 .content-control {
   grid-area: content;
+  display: grid;
+  align-content: start;
 }
 
 .motion-control {
@@ -147,6 +150,10 @@ h1 {
 
 .icon-control {
   grid-area: icon;
+}
+
+.size-control {
+  grid-area: size;
 }
 
 legend {
@@ -233,7 +240,7 @@ input[type="number"] {
 }
 
 textarea {
-  min-height: 5rem;
+  min-height: 13rem;
   padding: 0.7rem 0.75rem;
   resize: vertical;
   line-height: 1.45;
@@ -364,7 +371,8 @@ output {
     grid-template-areas:
       "display theme"
       "content content"
-      "motion icon";
+      "size motion"
+      "icon icon";
   }
 }
 
@@ -418,6 +426,7 @@ output {
       "display"
       "theme"
       "content"
+      "size"
       "motion"
       "icon";
     min-width: 0;
@@ -442,6 +451,10 @@ output {
 
   .range-field output {
     display: none;
+  }
+
+  textarea {
+    min-height: 7rem;
   }
 
   .display-scroll {

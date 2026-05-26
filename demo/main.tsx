@@ -187,17 +187,6 @@ function Demo() {
                   }}
                 />
               </label>
-              <label className="field range-field">
-                <span>Digits</span>
-                <input
-                  max={8}
-                  min={1}
-                  type="range"
-                  value={digitCount}
-                  onChange={(event) => handleDigitCount(Number(event.currentTarget.value))}
-                />
-                <output>{digitCount}</output>
-              </label>
             </fieldset>
           ) : (
             <fieldset className="control-group content-control">
@@ -234,7 +223,25 @@ function Demo() {
                   </button>
                 </div>
               </div>
-              <div className="two-column-controls">
+            </fieldset>
+          )}
+
+          <fieldset className="control-group size-control">
+            <legend>Size</legend>
+            {mode === "number" ? (
+              <label className="field range-field">
+                <span>Digits</span>
+                <input
+                  max={8}
+                  min={1}
+                  type="range"
+                  value={digitCount}
+                  onChange={(event) => handleDigitCount(Number(event.currentTarget.value))}
+                />
+                <output>{digitCount}</output>
+              </label>
+            ) : (
+              <>
                 <label className="field range-field">
                   <span>Rows</span>
                   <input
@@ -261,9 +268,9 @@ function Demo() {
                   />
                   <output>{cellsPerRow}</output>
                 </label>
-              </div>
-            </fieldset>
-          )}
+              </>
+            )}
+          </fieldset>
 
           <fieldset className="control-group motion-control">
             <legend>Motion</legend>
