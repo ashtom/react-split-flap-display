@@ -8,9 +8,9 @@
   --rff-face-color: #191919;
   --rff-border: rgb(0 0 0 / 0.22);
   --rff-border-subtle: rgb(0 0 0 / 0.14);
-  --rff-seam: #101010;
-  --rff-seam-shadow: rgb(255 255 255 / 0.55);
-  --rff-bottom-edge: rgb(0 0 0 / 0.42);
+  --rff-seam: #d7d7d7;
+  --rff-seam-shadow: #b8b8b8;
+  --rff-bottom-edge: #bdbdbd;
   --rff-flip-duration: 64ms;
 
   display: inline-flex;

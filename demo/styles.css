@@ -35,8 +35,8 @@ textarea {
   --display-border: rgb(255 255 255 / 0.14);
   --display-border-subtle: rgb(255 255 255 / 0.1);
   --display-bottom-edge: #050505;
-  --display-seam: #050505;
-  --display-seam-shadow: rgb(255 255 255 / 0.18);
+  --display-seam: #222222;
+  --display-seam-shadow: #050505;
 
   min-height: 100vh;
   padding: 2rem;
@@ -62,9 +62,9 @@ textarea {
   --display-face-color: #15191c;
   --display-border: rgb(15 30 38 / 0.22);
   --display-border-subtle: rgb(15 30 38 / 0.14);
-  --display-bottom-edge: rgb(15 30 38 / 0.3);
-  --display-seam: #51636d;
-  --display-seam-shadow: rgb(255 255 255 / 0.65);
+  --display-bottom-edge: #bdbdbd;
+  --display-seam: #d7d7d7;
+  --display-seam-shadow: #b8b8b8;
 
   background:
     linear-gradient(135deg, rgb(46 111 132 / 0.15), transparent 34rem),
@@ -233,7 +233,7 @@ input[type="number"] {
 }
 
 textarea {
-  min-height: 8rem;
+  min-height: 5rem;
   padding: 0.7rem 0.75rem;
   resize: vertical;
   line-height: 1.45;

@@ -203,7 +203,6 @@ function Demo() {
             <fieldset className="control-group content-control">
               <legend>Text</legend>
               <label className="field">
-                <span>Displayed text</span>
                 <textarea value={message} onChange={(event) => setMessage(event.currentTarget.value)} />
               </label>
               <div className="field align-field">
