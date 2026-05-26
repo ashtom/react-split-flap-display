@@ -117,8 +117,8 @@ h1 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-template-areas:
     "display theme content content"
-    "size motion content content"
-    "icon icon content content";
+    "size size content content"
+    "motion icon content content";
   gap: 0.875rem;
 }
 
@@ -156,6 +156,12 @@ h1 {
 
 .size-control {
   grid-area: size;
+}
+
+.size-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 legend {
@@ -297,6 +303,10 @@ output {
   margin-top: 0;
 }
 
+.size-fields .range-field {
+  margin-top: 0;
+}
+
 .check-field {
   display: flex;
   align-items: center;
@@ -379,8 +389,8 @@ output {
     grid-template-areas:
       "display theme"
       "content content"
-      "size motion"
-      "icon icon";
+      "size size"
+      "motion icon";
   }
 }
 
@@ -425,6 +435,7 @@ output {
   }
 
   .settings-grid,
+  .size-fields,
   .two-column-controls {
     grid-template-columns: 1fr;
   }

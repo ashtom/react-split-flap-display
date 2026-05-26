@@ -290,7 +290,7 @@ function Demo() {
                 <output>{digitCount}</output>
               </label>
             ) : (
-              <>
+              <div className="size-fields">
                 <label className="field range-field">
                   <span>Rows</span>
                   <input
@@ -317,7 +317,7 @@ function Demo() {
                   />
                   <output>{cellsPerRow}</output>
                 </label>
-              </>
+              </div>
             )}
           </fieldset>
 
