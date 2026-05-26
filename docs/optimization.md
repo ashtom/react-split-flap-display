@@ -18,7 +18,7 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
    - Add an automatic or configurable row stagger for large row counts.
    - Preserve the board-wide animation feel while reducing same-frame work.
 
-4. Add a cheaper animation path for blank rows.
+4. Add a cheaper animation path for blank rows. Skipped for now.
    - Blank newline rows should animate, but they do not need a full alphabet rotation in every cell.
    - Use a short shuffle before settling to spaces when the row is entirely blank.
 
@@ -35,3 +35,5 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
 - Fix 1 is implemented on `optimize-large-display-animation`.
 - Fix 2 is implemented on `optimize-large-display-animation`.
 - Fix 3 is implemented on `optimize-large-display-animation`.
+- Fix 4 is skipped for now.
+- Fix 5 is implemented on `optimize-large-display-animation`.
