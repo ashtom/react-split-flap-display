@@ -28,6 +28,7 @@ textarea {
   --border: rgb(255 255 255 / 0.12);
   --accent: #d8b25f;
   --accent-contrast: #161411;
+  --command-hover-bg: #efcb75;
   --input-bg: #0e1210;
   --stage-bg: #0b0d0c;
   --display-face-bg: #1d211f;
@@ -56,6 +57,7 @@ textarea {
   --border: rgb(15 30 38 / 0.14);
   --accent: #2e6f84;
   --accent-contrast: #ffffff;
+  --command-hover-bg: #245a6c;
   --input-bg: #ffffff;
   --stage-bg: #e4eaec;
   --display-face-bg: #ffffff;
@@ -189,8 +191,7 @@ legend {
   cursor: pointer;
 }
 
-.segmented-control button:hover,
-.command-button:hover {
+.segmented-control button:hover {
   border-color: var(--border);
   background: var(--surface-strong);
 }
@@ -204,6 +205,12 @@ legend {
 .command-button {
   padding: 0.65rem 1rem;
   font-weight: 700;
+}
+
+.command-button:hover {
+  border-color: transparent;
+  background: var(--command-hover-bg);
+  color: var(--accent-contrast);
 }
 
 .field {
@@ -330,10 +337,11 @@ output {
 
 .display-scroll {
   display: grid;
+  align-items: start;
+  justify-items: center;
   min-height: 24rem;
-  place-items: center;
   overflow-x: auto;
-  padding: 3rem 1.5rem;
+  padding: 0 1.5rem 1.5rem;
 }
 
 .flight-wall {
@@ -458,9 +466,10 @@ output {
   }
 
   .display-scroll {
+    align-items: start;
     justify-items: center;
     min-height: 18rem;
-    padding: 0.75rem 0.125rem;
+    padding: 0 0.125rem 0.75rem;
   }
 
   .display-header {

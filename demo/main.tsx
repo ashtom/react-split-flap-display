@@ -1,4 +1,4 @@
-import { StrictMode, useMemo, useState } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SplitFlapDisplay, type SplitFlapRowConfig, type SplitFlapTextAlign } from "../src";
 import "../src/styles.css";
@@ -9,6 +9,13 @@ type ThemeMode = "dark" | "light";
 type DemoTextAlign = SplitFlapTextAlign;
 
 const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
+const CELL_WIDTH_EM = 1.067;
+const CELL_HEIGHT_EM = 1.333;
+const CELL_GAP_EM = 0.25;
+const ROW_GAP_EM = 0.18;
+const MAX_NUMBER_FONT_SIZE = 80;
+const MAX_TEXT_FONT_SIZE = 42.4;
+const MIN_FONT_SIZE = 10;
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -24,6 +31,13 @@ function cleanDisplayText(value: string) {
 
 function clipText(value: string, length: number) {
   return Array.from(cleanDisplayText(value)).slice(0, length).join("");
+}
+
+function getDisplayUnits(columns: number, rows: number) {
+  return {
+    height: (rows * CELL_HEIGHT_EM) + (Math.max(rows - 1, 0) * ROW_GAP_EM),
+    width: (columns * CELL_WIDTH_EM) + (Math.max(columns - 1, 0) * CELL_GAP_EM),
+  };
 }
 
 function wrapText(value: string, rowCount: number, cellsPerRow: number) {
@@ -79,6 +93,8 @@ function Demo() {
   const [iconEnabled, setIconEnabled] = useState(true);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
+  const displayScrollRef = useRef<HTMLDivElement>(null);
+  const [displayBounds, setDisplayBounds] = useState({ height: 0, width: 0 });
 
   const rows = useMemo<SplitFlapRowConfig[]>(() => {
     return wrapText(message, rowCount, cellsPerRow).map((value, index) => ({
@@ -95,6 +111,39 @@ function Demo() {
     ? clamp(iconCell, 0, digitCount - 1)
     : clamp(iconCell, 0, cellsPerRow - 1);
   const resolvedIconRow = clamp(iconRow, 0, rowCount - 1);
+  const displayColumns = mode === "number" ? digitCount : cellsPerRow;
+  const displayRows = mode === "number" ? 1 : rowCount;
+  const displayUnits = getDisplayUnits(displayColumns, displayRows);
+  const displayFontSize = displayBounds.width > 0
+    ? Math.max(
+      MIN_FONT_SIZE,
+      Math.min(
+        mode === "number" ? MAX_NUMBER_FONT_SIZE : MAX_TEXT_FONT_SIZE,
+        displayBounds.width / displayUnits.width,
+        displayBounds.height > 0 ? displayBounds.height / displayUnits.height : Infinity,
+      ),
+    )
+    : undefined;
+
+  useEffect(() => {
+    const element = displayScrollRef.current;
+    if (!element) return;
+
+    const updateBounds = () => {
+      const styles = getComputedStyle(element);
+      const width = element.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+      const height = element.clientHeight - parseFloat(styles.paddingTop) - parseFloat(styles.paddingBottom);
+      setDisplayBounds({
+        height: Math.max(height, 0),
+        width: Math.max(width, 0),
+      });
+    };
+
+    updateBounds();
+    const observer = new ResizeObserver(updateBounds);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const handleDigitCount = (nextValue: number) => {
     const nextDigits = clamp(Math.trunc(nextValue), 1, 8);
@@ -104,7 +153,7 @@ function Demo() {
   };
 
   const handleRowCount = (nextValue: number) => {
-    const nextRows = clamp(Math.trunc(nextValue), 1, 5);
+    const nextRows = clamp(Math.trunc(nextValue), 1, 12);
     setRowCount(nextRows);
     setIconRow((current) => clamp(current, 0, nextRows - 1));
   };
@@ -245,7 +294,7 @@ function Demo() {
                 <label className="field range-field">
                   <span>Rows</span>
                   <input
-                    max={5}
+                    max={12}
                     min={1}
                     type="range"
                     value={rowCount}
@@ -329,7 +378,7 @@ function Demo() {
           <p className="eyebrow">Flight display</p>
           <span>{displaySummary}</span>
         </div>
-        <div className="display-scroll">
+        <div className="display-scroll" ref={displayScrollRef}>
           <SplitFlapDisplay
             animationKey={animationKey}
             className={`flight-wall ${mode === "number" ? "flight-wall-number" : "flight-wall-text"}`}
@@ -344,6 +393,7 @@ function Demo() {
               : null}
             rows={mode === "text" ? rows : undefined}
             startWhenVisible={false}
+            style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}
             textAlign={mode === "text" ? textAlign : undefined}
             timing={{
               digitStaggerMs: mode === "number" ? 55 : 12,
