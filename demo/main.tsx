@@ -281,7 +281,7 @@ function Demo() {
             </label>
             <label className="check-field">
               <input checked={iconEnabled} type="checkbox" onChange={(event) => setIconEnabled(event.currentTarget.checked)} />
-              <span>Icon pass</span>
+              <span>Add Marvin to animation</span>
             </label>
           </fieldset>
 
