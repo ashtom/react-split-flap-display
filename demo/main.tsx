@@ -407,7 +407,6 @@ function Demo() {
               durationMs,
               iconPauseMs: 1100,
               launchDelayMs: 100,
-              rowStaggerMs: 0,
             }}
             value={mode === "number" ? resolvedNumber : undefined}
           />

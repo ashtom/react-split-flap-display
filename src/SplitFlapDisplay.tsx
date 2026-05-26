@@ -121,6 +121,11 @@ const DEFAULT_TIMING: SplitFlapTiming = {
   iconPauseMs: 1000,
 };
 
+const AUTO_ROW_STAGGER_CELL_THRESHOLD = 144;
+const AUTO_ROW_STAGGER_MIN_ROWS = 6;
+const AUTO_ROW_STAGGER_MIN_MS = 48;
+const AUTO_ROW_STAGGER_MAX_MS = 90;
+
 function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
   return {
     ...DEFAULT_TIMING,
@@ -129,6 +134,19 @@ function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
       ? [...timing.decelerationTailMs]
       : [...DEFAULT_TIMING.decelerationTailMs],
   };
+}
+
+function automaticRowStaggerMs(rows: NormalizedRow[]) {
+  const cellCount = rows.reduce((sum, row) => sum + row.digitCount, 0);
+  if (rows.length < AUTO_ROW_STAGGER_MIN_ROWS || cellCount < AUTO_ROW_STAGGER_CELL_THRESHOLD) {
+    return 0;
+  }
+
+  const pressure = Math.min(1, (cellCount - AUTO_ROW_STAGGER_CELL_THRESHOLD) / AUTO_ROW_STAGGER_CELL_THRESHOLD);
+  return Math.round(
+    AUTO_ROW_STAGGER_MIN_MS
+    + ((AUTO_ROW_STAGGER_MAX_MS - AUTO_ROW_STAGGER_MIN_MS) * pressure),
+  );
 }
 
 let animationFrameId: number | null = null;
@@ -559,11 +577,18 @@ export function SplitFlapDisplay({
   value = "",
   visibilityThreshold = 0.35,
 }: SplitFlapDisplayProps) {
-  const resolvedTiming = useMemo(() => normalizeTiming(timing), [timing]);
   const normalizedRows = useMemo(
     () => normalizeRows({ alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value }),
     [alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value],
   );
+  const resolvedTiming = useMemo(() => {
+    const baseTiming = normalizeTiming(timing);
+    if (timing?.rowStaggerMs !== undefined) return baseTiming;
+    return {
+      ...baseTiming,
+      rowStaggerMs: automaticRowStaggerMs(normalizedRows),
+    };
+  }, [normalizedRows, timing]);
   const completeRowsRef = useRef(new Set<number>());
   const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");
 
