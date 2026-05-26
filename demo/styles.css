@@ -349,7 +349,6 @@ output {
   display: grid;
   align-items: start;
   justify-items: center;
-  min-height: 24rem;
   overflow-x: auto;
   padding: 0 1.5rem 1.5rem;
 }
@@ -479,7 +478,6 @@ output {
   .display-scroll {
     align-items: start;
     justify-items: center;
-    min-height: 18rem;
     padding: 0 0.125rem 0.75rem;
   }
 
