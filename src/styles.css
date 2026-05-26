@@ -140,6 +140,10 @@
   transform: translateX(-50%) scale(1);
 }
 
+.rff-cell-icon-active .rff-face > span:first-child {
+  visibility: hidden;
+}
+
 .rff-face[data-rff-icon="true"] > span:first-child {
   visibility: hidden;
 }
