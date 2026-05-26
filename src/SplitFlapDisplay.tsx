@@ -88,7 +88,6 @@ type NormalizedRow = {
 };
 
 type CellRefs = {
-  cell: HTMLSpanElement | null;
   flipVariant: boolean;
   topText: HTMLSpanElement | null;
   bottomText: HTMLSpanElement | null;
@@ -247,7 +246,6 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
   let entry = cells[index];
   if (!entry) {
     entry = {
-      cell: null,
       flipVariant: false,
       topText: null,
       bottomText: null,
@@ -289,7 +287,6 @@ function triggerFlip(refs: CellRefs, animationMs: number) {
   const previousClass = refs.flipVariant ? "rff-cell-flipping-a" : "rff-cell-flipping-b";
   refs.flipVariant = !refs.flipVariant;
 
-  refs.cell?.setAttribute("data-rff-active", "true");
   bottomFace.style.setProperty("--rff-flip-duration", duration);
   nextHalfFace.style.setProperty("--rff-flip-duration", duration);
   bottomFace.classList.remove(previousClass);
@@ -300,7 +297,6 @@ function triggerFlip(refs: CellRefs, animationMs: number) {
 
 function settleCell(refs: CellRefs, char: string) {
   writeFaces(refs, char, char);
-  refs.cell?.removeAttribute("data-rff-active");
   refs.bottomFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
   refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
 }
@@ -541,12 +537,7 @@ function SplitFlapRow({
       {Array.from({ length: row.digitCount }, (_, index) => {
         const showIcon = Boolean(icon && index === iconCellIndex);
         return (
-          <span
-            aria-hidden="true"
-            className="rff-cell"
-            key={`${rowIndex}-${index}-${row.digitCount}`}
-            ref={(node) => { cellAt(index).cell = node; }}
-          >
+          <span aria-hidden="true" className="rff-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
             <span className="rff-face rff-face-top" ref={(node) => { cellAt(index).topFace = node; }}>
               <span ref={(node) => { cellAt(index).topText = node; }} />
               {showIcon ? <span className="rff-icon">{icon}</span> : null}

@@ -46,9 +46,6 @@
   height: var(--rff-cell-height);
   overflow: hidden;
   isolation: isolate;
-}
-
-.rff-cell[data-rff-active="true"] {
   perspective: var(--rff-perspective);
   transform-style: preserve-3d;
 }
@@ -85,15 +82,7 @@
   background: var(--rff-face-bg);
   backface-visibility: hidden;
   color: var(--rff-face-color);
-}
-
-.rff-cell[data-rff-active="true"] .rff-face {
   transform-style: preserve-3d;
-}
-
-.rff-cell:not([data-rff-active="true"]) .rff-face-next-full,
-.rff-cell:not([data-rff-active="true"]) .rff-face-next-half {
-  display: none;
 }
 
 .rff-face > span:first-child {
