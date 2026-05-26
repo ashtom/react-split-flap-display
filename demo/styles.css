@@ -369,8 +369,13 @@ output {
 }
 
 @media (max-width: 700px) {
+  body {
+    overflow-x: hidden;
+  }
+
   .app-shell {
-    padding: 1rem;
+    padding: 0.625rem;
+    overflow-x: hidden;
   }
 
   .app-header,
@@ -380,7 +385,27 @@ output {
   }
 
   h1 {
-    font-size: 1.55rem;
+    font-size: 1.35rem;
+    line-height: 1.15;
+  }
+
+  .settings-band,
+  .display-band {
+    margin-top: 1rem;
+    width: 100%;
+  }
+
+  .settings-band {
+    padding: 0.75rem;
+  }
+
+  .control-group {
+    padding: 0.75rem;
+  }
+
+  .segmented-control button {
+    min-width: 0;
+    padding-inline: 0.25rem;
   }
 
   .settings-grid,
@@ -395,28 +420,46 @@ output {
       "content"
       "motion"
       "icon";
+    min-width: 0;
+  }
+
+  .control-group,
+  .field,
+  .segmented-control,
+  input,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .range-field {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .range-field span {
-    grid-column: 1 / -1;
+    grid-column: auto;
+  }
+
+  .range-field output {
+    display: none;
   }
 
   .display-scroll {
     justify-items: center;
     min-height: 18rem;
-    padding: 2rem 1rem;
+    padding: 0.75rem 0.125rem;
+  }
+
+  .display-header {
+    padding: 0.75rem 1rem;
   }
 
   .flight-wall-number {
-    font-size: 3.25rem;
+    font-size: 3.65rem;
   }
 
   .flight-wall-text {
-    font-size: 1rem;
-    --rff-gap: 0.12em;
+    font-size: 1.18rem;
+    --rff-gap: 0.08em;
   }
 }
