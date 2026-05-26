@@ -34,6 +34,10 @@ function getDisplayWidthUnits(columns: number, gapEm: number) {
   return (columns * CELL_WIDTH_EM) + (Math.max(columns - 1, 0) * gapEm);
 }
 
+function isMobileViewport() {
+  return window.matchMedia("(max-width: 700px)").matches;
+}
+
 function wrapText(value: string, rowCount: number, cellsPerRow: number) {
   const rawLines = value.split(/\r?\n/);
   const explicitLines = rawLines.map(cleanDisplayText);
@@ -85,6 +89,7 @@ function Demo() {
   const [iconEnabled, setIconEnabled] = useState(true);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
+  const [settingsVisible, setSettingsVisible] = useState(true);
   const displayScrollRef = useRef<HTMLDivElement>(null);
   const [displayWidth, setDisplayWidth] = useState(0);
   const [displayGapEm, setDisplayGapEm] = useState(CELL_GAP_EM);
@@ -144,6 +149,11 @@ function Demo() {
     setIconRow((current) => clamp(current, 0, nextRows - 1));
   };
 
+  const handleReplay = () => {
+    setAnimationKey((value) => value + 1);
+    if (isMobileViewport()) setSettingsVisible(false);
+  };
+
   const displaySummary = mode === "number"
     ? `${digitCount} digits`
     : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned`;
@@ -155,12 +165,23 @@ function Demo() {
           <p className="eyebrow">React Flip Flap</p>
           <h1>Split-flap display configurator</h1>
         </div>
-        <button className="command-button" type="button" onClick={() => setAnimationKey((value) => value + 1)}>
-          Replay
-        </button>
+        <div className="header-actions">
+          <button className="command-button" type="button" onClick={handleReplay}>
+            Replay
+          </button>
+          <button
+            aria-controls="settings-panel"
+            aria-expanded={settingsVisible}
+            className="command-button secondary-command"
+            type="button"
+            onClick={() => setSettingsVisible((visible) => !visible)}
+          >
+            {settingsVisible ? "Hide settings" : "Show settings"}
+          </button>
+        </div>
       </header>
 
-      <section aria-label="Settings" className="settings-band">
+      <section aria-label="Settings" className="settings-band" hidden={!settingsVisible} id="settings-panel">
         <div className="settings-grid">
           <fieldset className="control-group display-control">
             <legend>Display</legend>

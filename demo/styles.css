@@ -82,6 +82,12 @@ textarea {
   gap: 1rem;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
 .eyebrow {
   margin: 0 0 0.35rem;
   color: var(--muted);
@@ -211,6 +217,11 @@ legend {
 .command-button {
   padding: 0.65rem 1rem;
   font-weight: 700;
+}
+
+.secondary-command {
+  background: var(--surface-strong);
+  color: var(--text);
 }
 
 .command-button:hover {
@@ -407,6 +418,11 @@ output {
   .display-header {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   h1 {
