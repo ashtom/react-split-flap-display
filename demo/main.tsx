@@ -6,7 +6,7 @@ import "./styles.css";
 
 type DisplayMode = "number" | "text";
 type ThemeMode = "dark" | "light";
-type DemoTextAlign = Extract<SplitFlapTextAlign, "left" | "center">;
+type DemoTextAlign = SplitFlapTextAlign;
 
 const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
 
@@ -111,7 +111,7 @@ function Demo() {
 
   const displaySummary = mode === "number"
     ? `${digitCount} digits`
-    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign === "left" ? "left aligned" : "centered"}`;
+    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned`;
 
   return (
     <main className="app-shell" data-theme={theme}>
@@ -208,7 +208,15 @@ function Demo() {
               </label>
               <div className="field align-field">
                 <span>Alignment</span>
-                <div className="segmented-control">
+                <div className="segmented-control segmented-control-three">
+                  <button
+                    aria-pressed={textAlign === "left"}
+                    className={textAlign === "left" ? "is-active" : ""}
+                    type="button"
+                    onClick={() => setTextAlign("left")}
+                  >
+                    Left
+                  </button>
                   <button
                     aria-pressed={textAlign === "center"}
                     className={textAlign === "center" ? "is-active" : ""}
@@ -218,12 +226,12 @@ function Demo() {
                     Center
                   </button>
                   <button
-                    aria-pressed={textAlign === "left"}
-                    className={textAlign === "left" ? "is-active" : ""}
+                    aria-pressed={textAlign === "right"}
+                    className={textAlign === "right" ? "is-active" : ""}
                     type="button"
-                    onClick={() => setTextAlign("left")}
+                    onClick={() => setTextAlign("right")}
                   >
-                    Left
+                    Right
                   </button>
                 </div>
               </div>

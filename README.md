@@ -60,7 +60,7 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
 />
 ```
 
-Use `textAlign="left"` to keep text flush to the first cell, or set `textAlign` per row in a row config.
+Use `textAlign="left"` or `textAlign="right"` to keep text flush to an edge, or set `textAlign` per row in a row config.
 
 `rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
 
