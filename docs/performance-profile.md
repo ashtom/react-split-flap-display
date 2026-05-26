@@ -7,46 +7,73 @@ Captured on the `optimize-large-display-animation` branch against the built demo
 - Text mode
 - 12 rows
 - 24 cells per row
+- 12 explicit text lines
 - Replay animation
-- Desktop viewport: 1280 x 1000
+- Desktop viewport: 1440 x 1200
 
 Trace files are stored outside the repo:
 
-- `/tmp/react-flip-flap-profiles/normal-12x24.json`
-- `/tmp/react-flip-flap-profiles/no-css-animation-12x24.json`
-- `/tmp/react-flip-flap-profiles/no-icon-12x24.json`
+- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-off-12x24.json`
+- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-on-same-text-12x24.json`
+- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-off-12x24-frames.json`
+- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-on-same-text-12x24-frames.json`
 
-## Results
+## Frame Buckets
 
-| Variant | Long Tasks | Max Long Task | Style | Layout | Paint | Raster | Composite |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Normal | 72 | 37.7ms | 546.9ms | 175.2ms | 927.3ms | 966.3ms | 217.2ms |
-| CSS animations disabled | 54 | 33.0ms | 106.0ms | 210.0ms | 1172.4ms | 1115.8ms | 287.4ms |
-| Icon disabled | 11 | 20.8ms | 480.2ms | 157.1ms | 782.2ms | 716.7ms | 206.6ms |
+The frame monitor sampled `requestAnimationFrame` cadence and counted faces with active flip animation classes.
+
+| Active rows | Icon off max frame | Icon off >32ms frames | Icon off max active faces | Icon on max frame | Icon on >32ms frames | Icon on max active faces |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4 | 16.8ms | 0 | 168 | 17.6ms | 0 | 170 |
+| 5 | 32.6ms | 1 | 186 | 16.9ms | 0 | 188 |
+| 6 | 33.7ms | 3 | 196 | 17.5ms | 0 | 196 |
+| 7 | 50.0ms | 5 | 200 | 17.7ms | 0 | 200 |
+| 8 | 33.2ms | 1 | 198 | 33.3ms | 1 | 200 |
+| 9 | n/a | n/a | n/a | 33.3ms | 1 | 200 |
+
+The worst icon-off frames after the first-row startup spike happen when 5 to 7 rows are active and roughly 186 to 196 faces are animating. That matches the visible stutter around the fifth and sixth rows becoming active.
+
+The same-text icon-on run is not materially worse. It has fewer long frames in this sample, but the trace totals have the same shape and the same dominant browser work. That means the checkbox is not the primary performance lever for this board size.
+
+## Trace Totals
+
+These totals are inclusive Chrome trace durations, so they are useful for comparing shape rather than absolute wall-clock time.
+
+| Variant | Long tasks | Max `RunTask` | Scripting | Style | Layout | Paint | Raster | Composite/draw |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Icon off | 4 | 76.0ms | 9018.3ms | 961.5ms | 231.1ms | 292.5ms | 628.7ms | 5691.6ms |
+| Icon on, same text | 0 | 37.7ms | 8445.8ms | 918.9ms | 213.2ms | 268.7ms | 529.2ms | 4883.5ms |
+
+Top trace entries in both runs are dominated by:
+
+- `RunTask`
+- `ProxyMain::BeginMainFrame`
+- `WebFrameWidgetImpl::UpdateLifecycle`
+- `MainFrame.Draw`
+- `LayerTreeImpl::UpdateDrawProperties`
+- `Layerize`
+- paint artifact compositor updates
 
 ## Interpretation
 
-Disabling CSS animations does not materially improve the board. It reduces style recalculation but increases paint, raster, and compositing totals in this trace. That suggests CSS keyframe animation itself is not the main bottleneck.
+The bottleneck is not the Marvin SVG by itself. The broad earlier profile made the icon path look decisive, but a controlled same-text run does not support that. Disabling Marvin removes its extra sentinel/timing path, but the board still starts missing frames when the number of active flip faces approaches roughly 190 to 200.
 
-Disabling the icon path has a much stronger effect. Long tasks drop from 72 to 11, max task time drops from 37.7ms to 20.8ms, and paint/raster work also falls. The icon path is therefore a disproportionately expensive part of the 12 x 24 replay.
-
-The likely reason is not the SVG drawing alone. The icon placement injects an extra sentinel into one cell's alphabet, applies a high `iconTickMultiplier`, and adds `iconPauseMs`. That extends the active animation window and keeps parts of the board doing work for longer.
+The expensive work is mostly browser rendering pipeline work: compositing, draw-property updates, layerization, paint artifact updates, and raster/draw tasks. Layout is present but much smaller. More scheduler tuning can reduce callback churn, but it will not remove the main cost of animating hundreds of 3D DOM faces at the same time.
 
 ## Next Options
 
-1. Profile the icon path more narrowly.
-   - Compare icon enabled with `iconPauseMs: 0`.
-   - Compare icon enabled with `iconTickMultiplier: 1`.
-   - Compare icon enabled with a plain text sentinel instead of SVG.
+1. Cap active faces more directly.
+   - Increase large-board column staggering, not just row staggering.
+   - This would reduce simultaneous faces without delaying whole rows as visibly as the rejected stronger row stagger.
 
-2. Make icon animation cheaper without removing it.
-   - Do not add the icon sentinel to the rolling alphabet for large boards.
-   - Overlay the icon independently from the flap sequence.
-   - Keep the cell's character roll normal and animate the icon as a separate absolutely positioned layer.
+2. Add a dense-board rendering path.
+   - Keep the current DOM/CSS implementation for normal boards.
+   - Render large boards through a canvas or sprite-based row layer where a row costs one or a few drawing surfaces instead of 96 DOM faces.
 
-3. Batch scheduler writes by phase.
-   - Keep this as a secondary option, because the profile points more strongly at icon-related extended activity than at CSS animation restarts.
+3. Reduce face count per cell.
+   - Explore a two-face or pseudo-element implementation for large boards.
+   - The goal is to preserve the visual split while giving the compositor fewer independent layers and transforms.
 
 ## Recommendation
 
-Do the narrow icon-path profile next. If confirmed, change the icon animation so it does not extend or multiply the flap tick sequence.
+Do not spend more time on the checkbox or icon path first. The next useful optimization should reduce simultaneous active faces or switch large boards away from hundreds of independently animated DOM faces.

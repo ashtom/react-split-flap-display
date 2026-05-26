@@ -43,6 +43,10 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
    - Use Chrome Performance traces to identify whether the dominant cost is scripting, style recalculation, paint, or compositing.
    - Pick the next implementation based on that evidence rather than adding more speculative CSS toggles.
 
+10. Reduce simultaneous active faces.
+   - The targeted profile shows frame drops when the board reaches roughly 190 to 200 active flip faces.
+   - Prefer column staggering or a dense-board rendering path over more icon-path tuning.
+
 ## Status
 
 - Fix 1 is implemented on `optimize-large-display-animation`.
@@ -51,3 +55,4 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
 - Fix 4 is skipped for now.
 - Fix 5 was implemented, made performance worse, and was reverted.
 - Step 9 is complete. See `docs/performance-profile.md`.
+- Step 10 is the recommended next implementation target.
