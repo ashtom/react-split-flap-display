@@ -35,12 +35,10 @@ function getDisplayWidthUnits(columns: number, gapEm: number) {
 }
 
 function wrapText(value: string, rowCount: number, cellsPerRow: number) {
-  const explicitLines = value
-    .split(/\r?\n/)
-    .map(cleanDisplayText)
-    .filter(Boolean);
+  const rawLines = value.split(/\r?\n/);
+  const explicitLines = rawLines.map(cleanDisplayText);
 
-  if (explicitLines.length > 1) {
+  if (rawLines.length > 1) {
     return Array.from({ length: rowCount }, (_, index) => clipText(explicitLines[index] ?? "", cellsPerRow));
   }
 
