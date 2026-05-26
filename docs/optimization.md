@@ -18,20 +18,35 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
    - Add an automatic or configurable row stagger for large row counts.
    - Preserve the board-wide animation feel while reducing same-frame work.
 
-4. Add a cheaper animation path for blank rows.
+4. Add a cheaper animation path for blank rows. Skipped for now.
    - Blank newline rows should animate, but they do not need a full alphabet rotation in every cell.
    - Use a short shuffle before settling to spaces when the row is entirely blank.
 
-5. Reduce active DOM work per cell.
+5. Reduce active DOM work per cell. Reverted.
    - Keep settled cells cheap and only promote active cells into full flip state while animating.
-   - This is a larger structural change and should come after scheduler and reflow fixes.
+   - This made the animation worse because changing attributes, `display`, perspective, and 3D context during each flip caused extra style/layout/compositor work.
+   - Keep the cell DOM and rendering model stable during animation.
 
-6. Add a large-board performance mode.
-   - For high cell counts, automatically reduce redundant settled-cell rolls, increase row staggering, or shorten tick plans.
-   - Gate this behind clear defaults so small displays keep their current behavior.
+6. Batch DOM writes in the scheduler by phase.
+   - The scheduler currently runs due callbacks together, but each callback still writes text, style, and classes immediately.
+   - Split each frame into text/style writes first, then class toggles, so the browser sees fewer interleaved invalidations.
+
+7. Animate rows through one CSS custom property timeline.
+   - Instead of updating every active cell on every tick, precompute per-cell character sequences and drive row progress from a small number of row-level updates.
+   - This keeps large boards from doing hundreds of independent class changes in the same frame.
+
+8. Replace half-face DOM flips with a sprite/canvas rendering path for large boards.
+   - Keep the React API and normal DOM mode for small boards.
+   - Use a single canvas layer per row or board for dense displays where DOM face count dominates.
+
+9. Profile text and icon writes separately from CSS animation.
+   - Use Chrome Performance traces to identify whether the dominant cost is scripting, style recalculation, paint, or compositing.
+   - Pick the next implementation based on that evidence rather than adding more speculative CSS toggles.
 
 ## Status
 
 - Fix 1 is implemented on `optimize-large-display-animation`.
 - Fix 2 is implemented on `optimize-large-display-animation`.
 - Fix 3 is implemented on `optimize-large-display-animation`.
+- Fix 4 is skipped for now.
+- Fix 5 was implemented, made performance worse, and was reverted.
