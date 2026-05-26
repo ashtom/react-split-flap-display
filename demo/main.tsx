@@ -261,7 +261,7 @@ function Demo() {
           <fieldset className="control-group motion-control">
             <legend>Motion</legend>
             <label className="field range-field">
-              <span>Speed</span>
+              <span>Duration</span>
               <input
                 max={1400}
                 min={250}

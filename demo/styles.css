@@ -30,6 +30,13 @@ textarea {
   --accent-contrast: #161411;
   --input-bg: #0e1210;
   --stage-bg: #0b0d0c;
+  --display-face-bg: #1d211f;
+  --display-face-color: #f5f1e8;
+  --display-border: rgb(255 255 255 / 0.14);
+  --display-border-subtle: rgb(255 255 255 / 0.1);
+  --display-bottom-edge: #050505;
+  --display-seam: #050505;
+  --display-seam-shadow: rgb(255 255 255 / 0.18);
 
   min-height: 100vh;
   padding: 2rem;
@@ -51,6 +58,13 @@ textarea {
   --accent-contrast: #ffffff;
   --input-bg: #ffffff;
   --stage-bg: #e4eaec;
+  --display-face-bg: #ffffff;
+  --display-face-color: #15191c;
+  --display-border: rgb(15 30 38 / 0.22);
+  --display-border-subtle: rgb(15 30 38 / 0.14);
+  --display-bottom-edge: rgb(15 30 38 / 0.3);
+  --display-seam: #51636d;
+  --display-seam-shadow: rgb(255 255 255 / 0.65);
 
   background:
     linear-gradient(135deg, rgb(46 111 132 / 0.15), transparent 34rem),
@@ -302,43 +316,21 @@ output {
 
 .flight-wall {
   flex: none;
+  --rff-face-bg: var(--display-face-bg);
+  --rff-face-color: var(--display-face-color);
+  --rff-border: var(--display-border);
+  --rff-border-subtle: var(--display-border-subtle);
+  --rff-bottom-edge: var(--display-bottom-edge);
+  --rff-seam: var(--display-seam);
+  --rff-seam-shadow: var(--display-seam-shadow);
 }
 
 .flight-wall-number {
   font-size: 4rem;
-  --rff-face-bg: #f4efe6;
-  --rff-face-color: #17130f;
-  --rff-border: rgb(0 0 0 / 0.24);
-  --rff-seam: #0c0c0c;
-  --rff-seam-shadow: rgb(255 255 255 / 0.42);
 }
 
 .flight-wall-text {
   font-size: 2.2rem;
-  --rff-face-bg: #1d211f;
-  --rff-face-color: #f5f1e8;
-  --rff-border: rgb(255 255 255 / 0.14);
-  --rff-border-subtle: rgb(255 255 255 / 0.1);
-  --rff-bottom-edge: #050505;
-  --rff-seam: #050505;
-  --rff-seam-shadow: rgb(255 255 255 / 0.18);
-}
-
-.app-shell[data-theme="light"] .flight-wall-number {
-  --rff-face-bg: #ffffff;
-  --rff-face-color: #15191c;
-  --rff-border: rgb(15 30 38 / 0.22);
-  --rff-seam: #51636d;
-  --rff-seam-shadow: rgb(255 255 255 / 0.65);
-}
-
-.app-shell[data-theme="light"] .flight-wall-text {
-  --rff-face-bg: #142026;
-  --rff-face-color: #f8faf7;
-  --rff-border: rgb(255 255 255 / 0.12);
-  --rff-border-subtle: rgb(255 255 255 / 0.08);
-  --rff-seam: #071014;
-  --rff-seam-shadow: rgb(255 255 255 / 0.14);
 }
 
 @media (min-width: 900px) {
