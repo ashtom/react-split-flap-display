@@ -1,0 +1,134 @@
+# React Flip Flap
+
+Configurable split-flap display components for React.
+
+The package is a standalone extraction of a production split-flap animation pattern:
+
+- one or more rows
+- numeric displays with fixed digit counts
+- text displays with fixed cell counts
+- configurable alphabet
+- configurable timing and deceleration
+- optional icon slot inside a chosen row/cell
+- CSS variables for sizing, color, borders, and physical flap styling
+
+## Install
+
+```sh
+pnpm add react-flip-flap
+```
+
+For local use before publishing:
+
+```sh
+pnpm add ../react-flip-flap
+```
+
+Import the component and styles:
+
+```tsx
+import { SplitFlapDisplay } from "react-flip-flap";
+import "react-flip-flap/styles.css";
+```
+
+## Number Display
+
+```tsx
+<SplitFlapDisplay
+  value={1234}
+  digitCount={4}
+  timing={{ durationMs: 800 }}
+/>
+```
+
+Values are clamped to the available digits. For `digitCount={4}`, numbers larger than `9999` render as `9999`.
+
+## Multi-Row Text Display
+
+```tsx
+<SplitFlapDisplay
+  rows={[
+    { value: "  TURN PODCASTS  ", length: 17, rollEvenWhenSettled: true },
+    { value: "INTO A SEARCHABLE", length: 17, rollEvenWhenSettled: true, startDelayMs: 33 },
+    { value: "     LIBRARY     ", length: 17, rollEvenWhenSettled: true, startDelayMs: 66 },
+  ]}
+  timing={{
+    digitStaggerMs: 11,
+    launchDelayMs: 1000,
+  }}
+/>
+```
+
+`rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
+
+## Icon Slot
+
+```tsx
+function Logo() {
+  return <svg viewBox="0 0 32 32"><path d="..." /></svg>;
+}
+
+<SplitFlapDisplay
+  value={1234}
+  digitCount={4}
+  icon={<Logo />}
+  iconPlacement={{ cellIndex: 1, beforeChar: "0" }}
+/>
+```
+
+For multi-row displays, add `rowIndex`:
+
+```tsx
+iconPlacement={{ rowIndex: 0, cellIndex: 8, beforeChar: "M" }}
+```
+
+`beforeChar` controls where the icon is inserted into the chosen cell's alphabet. For numeric displays, `"0"` makes the icon appear after the heart and before digits. For text rows that land on letters, place it before a letter that the roll will pass through.
+
+## Timing
+
+```tsx
+<SplitFlapDisplay
+  value={42}
+  digitCount={4}
+  timing={{
+    tickMs: 24,
+    decelerationTailMs: [60, 95, 145, 180],
+    digitStaggerMs: 55,
+    durationMs: 600,
+    iconPauseMs: 1000,
+    iconTickMultiplier: 10,
+    launchDelayMs: 0,
+    rowStaggerMs: 0,
+  }}
+/>
+```
+
+The component advances each cell through the alphabet one character at a time. The fast part uses `tickMs`; the final steps use `decelerationTailMs`. The CSS flip duration is matched to each step so the flap stays in motion during a roll.
+
+## Styling
+
+The default CSS uses `em` sizing, so the display scales with `font-size`.
+
+```css
+.my-wall {
+  font-size: 4rem;
+  --rff-cell-width: 1.067em;
+  --rff-cell-height: 1.333em;
+  --rff-gap: 0.25em;
+  --rff-face-bg: #111;
+  --rff-face-color: #fff;
+  --rff-border: rgb(255 255 255 / 0.16);
+  --rff-seam: #050505;
+  --rff-bottom-edge: #050505;
+}
+```
+
+## Development
+
+```sh
+pnpm install
+pnpm test
+pnpm dev
+```
+
+The demo includes a four-digit number display and a 17-cell, three-row headline variant.
