@@ -366,7 +366,7 @@ function SplitFlapRow({
       return;
     }
 
-    if (settledValueRef.current === finalValue) {
+    if (settledValueRef.current === finalValue && !row.rollEvenWhenSettled) {
       Array.from(finalValue).forEach((char, index) => {
         const refs = cellAt(index);
         if (refs.topText && refs.topText.textContent !== char) {
