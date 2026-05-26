@@ -103,6 +103,12 @@ type Tick = {
   gapMs: number;
 };
 
+type AnimationTask = {
+  callback: () => void;
+  canceled: boolean;
+  runAt: number;
+};
+
 const DEFAULT_TIMING: SplitFlapTiming = {
   tickMs: 24,
   decelerationTailMs: [60, 95, 145, 180],
@@ -121,6 +127,46 @@ function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
     decelerationTailMs: timing?.decelerationTailMs?.length
       ? [...timing.decelerationTailMs]
       : [...DEFAULT_TIMING.decelerationTailMs],
+  };
+}
+
+let animationFrameId: number | null = null;
+let animationTasks: AnimationTask[] = [];
+
+function flushAnimationTasks(now: number) {
+  animationFrameId = null;
+  if (animationTasks.length === 0) return;
+
+  const remainingTasks: AnimationTask[] = [];
+  for (const task of animationTasks) {
+    if (task.canceled) continue;
+    if (task.runAt <= now) {
+      task.callback();
+    } else {
+      remainingTasks.push(task);
+    }
+  }
+
+  animationTasks = remainingTasks;
+  if (animationTasks.length > 0) {
+    animationFrameId = window.requestAnimationFrame(flushAnimationTasks);
+  }
+}
+
+function scheduleAnimationTask(delayMs: number, callback: () => void) {
+  const task: AnimationTask = {
+    callback,
+    canceled: false,
+    runAt: performance.now() + delayMs,
+  };
+
+  animationTasks.push(task);
+  if (animationFrameId === null) {
+    animationFrameId = window.requestAnimationFrame(flushAnimationTasks);
+  }
+
+  return () => {
+    task.canceled = true;
   };
 }
 
@@ -383,7 +429,7 @@ function SplitFlapRow({
     settledValueRef.current = finalValue;
     const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
     hasLaunchedRef.current = true;
-    const timeoutIds: number[] = [];
+    const cancelTasks: Array<() => void> = [];
     let latestCompletionMs = 0;
 
     for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
@@ -407,35 +453,35 @@ function SplitFlapRow({
         const fromChar = alphabet[walkIdx] ?? row.padChar;
         const nextIdx = (walkIdx + 1) % alphabet.length;
         const toChar = alphabet[nextIdx] ?? row.padChar;
-        const id = window.setTimeout(() => {
+        const cancelTask = scheduleAnimationTask(scheduledAt, () => {
           if (animationRunRef.current !== runId) return;
           writeFaces(refs, fromChar, toChar);
           triggerFlip(refs, tick.animationMs);
-        }, scheduledAt);
-        timeoutIds.push(id);
+        });
+        cancelTasks.push(cancelTask);
         scheduledAt += tick.gapMs;
         walkIdx = nextIdx;
       }
 
       const finalChar = alphabet[walkIdx] ?? row.padChar;
-      const settleId = window.setTimeout(() => {
+      const cancelSettle = scheduleAnimationTask(scheduledAt, () => {
         if (animationRunRef.current !== runId) return;
         settleCell(refs, finalChar);
-      }, scheduledAt);
-      timeoutIds.push(settleId);
+      });
+      cancelTasks.push(cancelSettle);
       latestCompletionMs = Math.max(latestCompletionMs, scheduledAt);
     }
 
     if (latestCompletionMs > 0) {
-      const completeId = window.setTimeout(() => {
+      const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
         if (animationRunRef.current === runId) onComplete?.();
-      }, latestCompletionMs);
-      timeoutIds.push(completeId);
+      });
+      cancelTasks.push(cancelComplete);
     }
 
     return () => {
       animationRunRef.current += 1;
-      for (const id of timeoutIds) clearTimeout(id);
+      for (const cancelTask of cancelTasks) cancelTask();
     };
   }, [
     alphabetFor,
