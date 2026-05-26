@@ -88,6 +88,7 @@ type NormalizedRow = {
 };
 
 type CellRefs = {
+  cell: HTMLSpanElement | null;
   flipVariant: boolean;
   topText: HTMLSpanElement | null;
   bottomText: HTMLSpanElement | null;
@@ -102,6 +103,20 @@ type CellRefs = {
 type Tick = {
   animationMs: number;
   gapMs: number;
+};
+
+type PlannedCellTick = {
+  animationMs: number;
+  dueMs: number;
+  fromChar: string;
+  refs: CellRefs;
+  toChar: string;
+};
+
+type PlannedCellSettle = {
+  char: string;
+  dueMs: number;
+  refs: CellRefs;
 };
 
 type AnimationTask = {
@@ -126,6 +141,7 @@ const AUTO_ROW_STAGGER_MAX_CELL_THRESHOLD = 216;
 const AUTO_ROW_STAGGER_MIN_ROWS = 6;
 const AUTO_ROW_STAGGER_MIN_MS = 48;
 const AUTO_ROW_STAGGER_MAX_MS = 180;
+const ROW_TIMELINE_CELL_THRESHOLD = 216;
 
 function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
   return {
@@ -246,6 +262,7 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
   let entry = cells[index];
   if (!entry) {
     entry = {
+      cell: null,
       flipVariant: false,
       topText: null,
       bottomText: null,
@@ -259,6 +276,10 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
     cells[index] = entry;
   }
   return entry;
+}
+
+function totalCellCount(rows: NormalizedRow[]) {
+  return rows.reduce((sum, row) => sum + row.digitCount, 0);
 }
 
 function writeFaceText(textNode: HTMLSpanElement | null, faceNode: HTMLSpanElement | null, char: string) {
@@ -301,6 +322,10 @@ function settleCell(refs: CellRefs, char: string) {
   refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
 }
 
+function setIconOverlay(refs: CellRefs, active: boolean) {
+  refs.cell?.classList.toggle("rff-cell-icon-active", active);
+}
+
 function tickPlan(
   prevChar: string,
   targetChar: string,
@@ -340,9 +365,63 @@ function tickPlan(
   return ticks;
 }
 
+function planCellTimeline({
+  alphabet,
+  refs,
+  forceFullRotation,
+  padChar,
+  prevChar,
+  startDelay,
+  targetChar,
+  timing,
+}: {
+  alphabet: readonly string[];
+  forceFullRotation: boolean;
+  padChar: string;
+  prevChar: string;
+  refs: CellRefs;
+  startDelay: number;
+  targetChar: string;
+  timing: SplitFlapTiming;
+}) {
+  const ticks = tickPlan(prevChar, targetChar, alphabet, timing, padChar, forceFullRotation);
+  const plannedTicks: PlannedCellTick[] = [];
+  let scheduledAt = startDelay;
+  let walkIdx = charIndex(prevChar, alphabet, padChar);
+
+  for (const tick of ticks) {
+    const fromChar = alphabet[walkIdx] ?? padChar;
+    const nextIdx = (walkIdx + 1) % alphabet.length;
+    const toChar = alphabet[nextIdx] ?? padChar;
+    plannedTicks.push({
+      animationMs: tick.animationMs,
+      dueMs: scheduledAt,
+      fromChar,
+      refs,
+      toChar,
+    });
+    scheduledAt += tick.gapMs;
+    walkIdx = nextIdx;
+  }
+
+  return {
+    finalChar: alphabet[walkIdx] ?? padChar,
+    latestCompletionMs: ticks.length > 0 ? scheduledAt : 0,
+    settle: ticks.length > 0
+      ? {
+        char: alphabet[walkIdx] ?? padChar,
+        dueMs: scheduledAt,
+        refs,
+      }
+      : null,
+    ticks: plannedTicks,
+  };
+}
+
 function SplitFlapRow({
   animate,
   animationKey,
+  denseRowTimeline,
   icon,
   iconBeforeChar,
   iconCellIndex,
@@ -356,6 +435,7 @@ function SplitFlapRow({
 }: {
   animate: boolean;
   animationKey: string | number;
+  denseRowTimeline: boolean;
   icon?: ReactNode;
   iconBeforeChar?: string;
   iconCellIndex?: number | null;
@@ -376,22 +456,25 @@ function SplitFlapRow({
   const previousDigitCountRef = useRef(row.digitCount);
   const [visible, setVisible] = useState(!startWhenVisible);
   const finalValue = row.value;
+  const useIconOverlay = denseRowTimeline && Boolean(icon);
   const cellAt = useCallback((index: number) => getCellRefs(cellsRef.current, index), []);
   const alphabetFor = useCallback(
     (digitIndex: number) => {
-      if (icon && digitIndex === iconCellIndex) {
+      if (!useIconOverlay && icon && digitIndex === iconCellIndex) {
         return alphabetWithIcon(row.alphabet, iconBeforeChar ?? "0");
       }
       return row.alphabet;
     },
-    [icon, iconBeforeChar, iconCellIndex, row.alphabet],
+    [icon, iconBeforeChar, iconCellIndex, row.alphabet, useIconOverlay],
   );
 
   useIsomorphicLayoutEffect(() => {
     const initial = animate ? settledValueRef.current : finalValue;
     const chars = Array.from(initial.padEnd(row.digitCount, row.padChar));
     for (let i = 0; i < row.digitCount; i++) {
-      settleCell(cellAt(i), chars[i] ?? row.padChar);
+      const refs = cellAt(i);
+      settleCell(refs, chars[i] ?? row.padChar);
+      setIconOverlay(refs, false);
     }
   }, [animate, cellAt, finalValue, row.digitCount, row.padChar]);
 
@@ -428,7 +511,9 @@ function SplitFlapRow({
       const blanks = "".padStart(row.digitCount, row.padChar);
       settledValueRef.current = blanks;
       for (let i = 0; i < row.digitCount; i++) {
-        settleCell(cellAt(i), row.padChar);
+        const refs = cellAt(i);
+        settleCell(refs, row.padChar);
+        setIconOverlay(refs, false);
       }
     }
 
@@ -456,6 +541,93 @@ function SplitFlapRow({
     settledValueRef.current = finalValue;
     const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
     hasLaunchedRef.current = true;
+
+    if (denseRowTimeline) {
+      const batches = new Map<number, {
+        iconOff: CellRefs[];
+        iconOn: CellRefs[];
+        settles: PlannedCellSettle[];
+        ticks: PlannedCellTick[];
+      }>();
+      const cancelTasks: Array<() => void> = [];
+      const batchAt = (dueMs: number) => {
+        const key = Math.max(0, Math.round(dueMs));
+        let batch = batches.get(key);
+        if (!batch) {
+          batch = { iconOff: [], iconOn: [], settles: [], ticks: [] };
+          batches.set(key, batch);
+        }
+        return batch;
+      };
+      let latestCompletionMs = 0;
+
+      for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
+        const prevChar = prevValue[digitIndex] ?? row.padChar;
+        const targetChar = finalValue[digitIndex] ?? row.padChar;
+        if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
+
+        const refs = cellAt(digitIndex);
+        const startDelay = launchDelay
+          + row.startDelayMs
+          + (rowIndex * timing.rowStaggerMs)
+          + (digitIndex * timing.digitStaggerMs);
+        const plan = planCellTimeline({
+          alphabet: alphabetFor(digitIndex),
+          forceFullRotation: row.rollEvenWhenSettled,
+          padChar: row.padChar,
+          prevChar,
+          refs,
+          startDelay,
+          targetChar,
+          timing,
+        });
+        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push(tick);
+        if (plan.settle) batchAt(plan.settle.dueMs).settles.push(plan.settle);
+        latestCompletionMs = Math.max(latestCompletionMs, plan.latestCompletionMs);
+
+        if (useIconOverlay && icon && digitIndex === iconCellIndex) {
+          const overlayStart = startDelay + Math.max(0, timing.durationMs * 0.45);
+          const overlayEnd = overlayStart + Math.min(timing.iconPauseMs, Math.max(350, timing.durationMs));
+          batchAt(overlayStart).iconOn.push(refs);
+          batchAt(overlayEnd).iconOff.push(refs);
+          latestCompletionMs = Math.max(latestCompletionMs, overlayEnd);
+        }
+      }
+
+      for (const [dueMs, batch] of batches) {
+        const cancelTask = scheduleAnimationTask(dueMs, () => {
+          if (animationRunRef.current !== runId) return;
+          for (const refs of batch.iconOn) setIconOverlay(refs, true);
+          for (const tick of batch.ticks) {
+            writeFaces(tick.refs, tick.fromChar, tick.toChar);
+            triggerFlip(tick.refs, tick.animationMs);
+          }
+          for (const settle of batch.settles) {
+            settleCell(settle.refs, settle.char);
+          }
+          for (const refs of batch.iconOff) setIconOverlay(refs, false);
+        });
+        cancelTasks.push(cancelTask);
+      }
+
+      if (latestCompletionMs > 0) {
+        const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
+          if (animationRunRef.current === runId) onComplete?.();
+        });
+        cancelTasks.push(cancelComplete);
+      } else {
+        onComplete?.();
+      }
+
+      return () => {
+        animationRunRef.current += 1;
+        for (const cancelTask of cancelTasks) cancelTask();
+        for (const batch of batches.values()) {
+          for (const refs of batch.iconOn) setIconOverlay(refs, false);
+        }
+      };
+    }
+
     const cancelTasks: Array<() => void> = [];
     let latestCompletionMs = 0;
 
@@ -515,7 +687,10 @@ function SplitFlapRow({
     animate,
     animationKey,
     cellAt,
+    denseRowTimeline,
     finalValue,
+    icon,
+    iconCellIndex,
     onComplete,
     row,
     row.digitCount,
@@ -524,6 +699,7 @@ function SplitFlapRow({
     row.startDelayMs,
     rowIndex,
     timing,
+    useIconOverlay,
     visible,
   ]);
 
@@ -537,7 +713,12 @@ function SplitFlapRow({
       {Array.from({ length: row.digitCount }, (_, index) => {
         const showIcon = Boolean(icon && index === iconCellIndex);
         return (
-          <span aria-hidden="true" className="rff-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
+          <span
+            aria-hidden="true"
+            className="rff-cell"
+            key={`${rowIndex}-${index}-${row.digitCount}`}
+            ref={(node) => { cellAt(index).cell = node; }}
+          >
             <span className="rff-face rff-face-top" ref={(node) => { cellAt(index).topFace = node; }}>
               <span ref={(node) => { cellAt(index).topText = node; }} />
               {showIcon ? <span className="rff-icon">{icon}</span> : null}
@@ -554,6 +735,7 @@ function SplitFlapRow({
               <span ref={(node) => { cellAt(index).nextHalfText = node; }} />
               {showIcon ? <span className="rff-icon">{icon}</span> : null}
             </span>
+            {showIcon && useIconOverlay ? <span className="rff-cell-icon-overlay">{icon}</span> : null}
           </span>
         );
       })}
@@ -596,6 +778,7 @@ export function SplitFlapDisplay({
   }, [normalizedRows, timing]);
   const completeRowsRef = useRef(new Set<number>());
   const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");
+  const denseRowTimeline = totalCellCount(normalizedRows) >= ROW_TIMELINE_CELL_THRESHOLD;
 
   useEffect(() => {
     completeRowsRef.current = new Set();
@@ -623,6 +806,7 @@ export function SplitFlapDisplay({
           <SplitFlapRow
             animate={animate}
             animationKey={animationKey}
+            denseRowTimeline={denseRowTimeline}
             icon={icon}
             iconBeforeChar={placement?.beforeChar}
             iconCellIndex={placement?.cellIndex ?? null}
