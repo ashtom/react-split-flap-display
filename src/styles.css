@@ -161,15 +161,23 @@
   transform: translateY(0);
 }
 
-.rff-face-bottom.rff-cell-flipping {
-  animation: rff-flip-out var(--rff-flip-duration) ease-in 1 forwards;
+.rff-face-bottom.rff-cell-flipping-a {
+  animation: rff-flip-out-a var(--rff-flip-duration) ease-in 1 forwards;
 }
 
-.rff-face-next-half.rff-cell-flipping {
-  animation: rff-flip-in var(--rff-flip-duration) ease-out 1 forwards;
+.rff-face-bottom.rff-cell-flipping-b {
+  animation: rff-flip-out-b var(--rff-flip-duration) ease-in 1 forwards;
 }
 
-@keyframes rff-flip-out {
+.rff-face-next-half.rff-cell-flipping-a {
+  animation: rff-flip-in-a var(--rff-flip-duration) ease-out 1 forwards;
+}
+
+.rff-face-next-half.rff-cell-flipping-b {
+  animation: rff-flip-in-b var(--rff-flip-duration) ease-out 1 forwards;
+}
+
+@keyframes rff-flip-out-a {
   0% {
     transform: rotateX(0deg);
   }
@@ -180,7 +188,29 @@
   }
 }
 
-@keyframes rff-flip-in {
+@keyframes rff-flip-out-b {
+  0% {
+    transform: rotateX(0deg);
+  }
+
+  50%,
+  100% {
+    transform: rotateX(90deg);
+  }
+}
+
+@keyframes rff-flip-in-a {
+  0%,
+  50% {
+    transform: rotateX(-90deg);
+  }
+
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+@keyframes rff-flip-in-b {
   0%,
   50% {
     transform: rotateX(-90deg);

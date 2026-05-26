@@ -33,3 +33,4 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
 ## Status
 
 - Fix 1 is implemented on `optimize-large-display-animation`.
+- Fix 2 is implemented on `optimize-large-display-animation`.

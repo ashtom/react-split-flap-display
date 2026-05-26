@@ -88,6 +88,7 @@ type NormalizedRow = {
 };
 
 type CellRefs = {
+  flipVariant: boolean;
   topText: HTMLSpanElement | null;
   bottomText: HTMLSpanElement | null;
   nextFullText: HTMLSpanElement | null;
@@ -222,6 +223,7 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
   let entry = cells[index];
   if (!entry) {
     entry = {
+      flipVariant: false,
       topText: null,
       bottomText: null,
       nextFullText: null,
@@ -258,20 +260,22 @@ function triggerFlip(refs: CellRefs, animationMs: number) {
   const { bottomFace, nextHalfFace } = refs;
   if (!bottomFace || !nextHalfFace) return;
   const duration = `${animationMs}ms`;
+  const currentClass = refs.flipVariant ? "rff-cell-flipping-b" : "rff-cell-flipping-a";
+  const previousClass = refs.flipVariant ? "rff-cell-flipping-a" : "rff-cell-flipping-b";
+  refs.flipVariant = !refs.flipVariant;
+
   bottomFace.style.setProperty("--rff-flip-duration", duration);
   nextHalfFace.style.setProperty("--rff-flip-duration", duration);
-  bottomFace.classList.remove("rff-cell-flipping");
-  nextHalfFace.classList.remove("rff-cell-flipping");
-  void bottomFace.offsetWidth;
-  void nextHalfFace.offsetWidth;
-  bottomFace.classList.add("rff-cell-flipping");
-  nextHalfFace.classList.add("rff-cell-flipping");
+  bottomFace.classList.remove(previousClass);
+  nextHalfFace.classList.remove(previousClass);
+  bottomFace.classList.add(currentClass);
+  nextHalfFace.classList.add(currentClass);
 }
 
 function settleCell(refs: CellRefs, char: string) {
   writeFaces(refs, char, char);
-  refs.bottomFace?.classList.remove("rff-cell-flipping");
-  refs.nextHalfFace?.classList.remove("rff-cell-flipping");
+  refs.bottomFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
+  refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
 }
 
 function tickPlan(
