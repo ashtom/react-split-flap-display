@@ -123,8 +123,8 @@ const DEFAULT_TIMING: SplitFlapTiming = {
 
 const AUTO_ROW_STAGGER_CELL_THRESHOLD = 144;
 const AUTO_ROW_STAGGER_MIN_ROWS = 6;
-const AUTO_ROW_STAGGER_MIN_MS = 180;
-const AUTO_ROW_STAGGER_MAX_MS = 520;
+const AUTO_ROW_STAGGER_MIN_MS = 48;
+const AUTO_ROW_STAGGER_MAX_MS = 90;
 
 function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
   return {

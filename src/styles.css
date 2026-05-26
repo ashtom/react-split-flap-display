@@ -24,6 +24,7 @@
 }
 
 .rff-row {
+  contain: layout paint style;
   display: flex;
   justify-content: center;
   gap: var(--rff-gap);
@@ -39,6 +40,7 @@
 
 .rff-cell {
   position: relative;
+  contain: layout paint style;
   display: block;
   width: var(--rff-cell-width);
   height: var(--rff-cell-height);
