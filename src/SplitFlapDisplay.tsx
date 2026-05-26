@@ -141,6 +141,8 @@ const AUTO_ROW_STAGGER_MIN_ROWS = 6;
 const AUTO_ROW_STAGGER_MIN_MS = 48;
 const AUTO_ROW_STAGGER_MAX_MS = 180;
 const ROW_TIMELINE_CELL_THRESHOLD = 216;
+const DENSE_ICON_SEQUENCE_TICK_MS = 140;
+const DENSE_ICON_SEQUENCE_TICKS = 3;
 
 function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
   return {
@@ -382,20 +384,31 @@ function planCellTimeline({
   const plannedTicks: PlannedCellTick[] = [];
   let scheduledAt = startDelay;
   let walkIdx = charIndex(prevChar, alphabet, padChar);
+  let postIconTicks = 0;
 
   for (const tick of ticks) {
     const fromChar = alphabet[walkIdx] ?? padChar;
     const nextIdx = (walkIdx + 1) % alphabet.length;
     const toChar = alphabet[nextIdx] ?? padChar;
+    if (fromChar === ICON_SENTINEL) {
+      postIconTicks = Math.max(postIconTicks, DENSE_ICON_SEQUENCE_TICKS);
+    }
+    const animationMs = postIconTicks > 0
+      ? Math.max(tick.animationMs, DENSE_ICON_SEQUENCE_TICK_MS)
+      : tick.animationMs;
+    const gapMs = postIconTicks > 0
+      ? Math.max(tick.gapMs, DENSE_ICON_SEQUENCE_TICK_MS)
+      : tick.gapMs;
     plannedTicks.push({
-      animationMs: tick.animationMs,
+      animationMs,
       dueMs: scheduledAt,
       fromChar,
       refs,
       toChar,
     });
-    scheduledAt += tick.gapMs;
+    scheduledAt += gapMs;
     walkIdx = nextIdx;
+    if (postIconTicks > 0) postIconTicks -= 1;
   }
 
   return {
