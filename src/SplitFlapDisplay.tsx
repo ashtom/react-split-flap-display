@@ -13,6 +13,7 @@ import {
   DEFAULT_ALPHABET,
   DEFAULT_PAD_CHAR,
   ICON_SENTINEL,
+  type SplitFlapTextAlign,
   alphabetWithIcon,
   charIndex,
   fitSplitFlapText,
@@ -50,6 +51,7 @@ export type SplitFlapRowConfig = {
   padChar?: string;
   rollEvenWhenSettled?: boolean;
   startDelayMs?: number;
+  textAlign?: SplitFlapTextAlign;
 };
 
 export type SplitFlapDisplayProps = {
@@ -69,6 +71,7 @@ export type SplitFlapDisplayProps = {
   rowClassName?: string;
   startWhenVisible?: boolean;
   style?: CSSProperties;
+  textAlign?: SplitFlapTextAlign;
   timing?: Partial<SplitFlapTiming>;
   visibilityThreshold?: number;
 };
@@ -80,6 +83,7 @@ type NormalizedRow = {
   padChar: string;
   rollEvenWhenSettled: boolean;
   startDelayMs: number;
+  textAlign?: SplitFlapTextAlign;
   value: string;
 };
 
@@ -133,8 +137,9 @@ function normalizeRows({
   padChar,
   rollEvenWhenSettled,
   rows,
+  textAlign,
   value,
-}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "padChar" | "rollEvenWhenSettled" | "rows" | "value">): NormalizedRow[] {
+}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
   const sourceRows = rows && rows.length > 0 ? rows : [value ?? ""];
   const defaultPad = padChar ?? DEFAULT_PAD_CHAR;
   const defaultAlphabet = normalizeAlphabet(alphabet ?? DEFAULT_ALPHABET, defaultPad);
@@ -145,13 +150,14 @@ function normalizeRows({
     const rowAlphabet = normalizeAlphabet(config.alphabet ?? defaultAlphabet, rowPad);
     const rowDigitCount = config.digitCount ?? digitCount;
     const rowLength = config.length ?? rowDigitCount ?? String(config.value).length;
+    const rowTextAlign = config.textAlign ?? textAlign;
     const formatted = typeof config.value === "number"
       ? formatSplitFlapNumber(config.value, rowDigitCount ?? rowLength, {
         max: config.max,
         min: config.min,
         padChar: rowPad === DEFAULT_PAD_CHAR ? "0" : rowPad,
       })
-      : fitSplitFlapText(String(config.value), rowLength, rowPad);
+      : fitSplitFlapText(String(config.value), rowLength, rowPad, rowTextAlign);
 
     return {
       alphabet: rowAlphabet,
@@ -160,6 +166,7 @@ function normalizeRows({
       padChar: rowPad,
       rollEvenWhenSettled: config.rollEvenWhenSettled ?? rollEvenWhenSettled ?? false,
       startDelayMs: config.startDelayMs ?? 0,
+      textAlign: rowTextAlign,
       value: formatted,
     };
   });
@@ -452,6 +459,7 @@ function SplitFlapRow({
       ref={rootRef}
       className={["rff-row", rowClassName, row.className].filter(Boolean).join(" ")}
       data-rff-row={rowIndex}
+      data-rff-text-align={row.textAlign}
     >
       {Array.from({ length: row.digitCount }, (_, index) => {
         const showIcon = Boolean(icon && index === iconCellIndex);
@@ -496,14 +504,15 @@ export function SplitFlapDisplay({
   rows,
   startWhenVisible = true,
   style,
+  textAlign,
   timing,
   value = "",
   visibilityThreshold = 0.35,
 }: SplitFlapDisplayProps) {
   const resolvedTiming = useMemo(() => normalizeTiming(timing), [timing]);
   const normalizedRows = useMemo(
-    () => normalizeRows({ alphabet, digitCount, padChar, rollEvenWhenSettled, rows, value }),
-    [alphabet, digitCount, padChar, rollEvenWhenSettled, rows, value],
+    () => normalizeRows({ alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value }),
+    [alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value],
   );
   const completeRowsRef = useRef(new Set<number>());
   const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");

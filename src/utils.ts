@@ -3,6 +3,7 @@ export const DEFAULT_PAD_CHAR = " ";
 export const ICON_SENTINEL = "\uE000";
 
 export type AlphabetInput = string | readonly string[];
+export type SplitFlapTextAlign = "left" | "center" | "right";
 
 export type FormatNumberOptions = {
   max?: number;
@@ -54,13 +55,31 @@ export function formatSplitFlapNumber(
   return String(clamped).padStart(digits, padChar).slice(-digits);
 }
 
-export function fitSplitFlapText(value: string, length: number, padChar = DEFAULT_PAD_CHAR): string {
+export function fitSplitFlapText(
+  value: string,
+  length: number,
+  padChar = DEFAULT_PAD_CHAR,
+  textAlign: SplitFlapTextAlign = "left",
+): string {
   const targetLength = Math.max(1, Math.trunc(length));
   const chars = Array.from(value);
   if (chars.length >= targetLength) {
     return chars.slice(0, targetLength).join("");
   }
-  return chars.join("").padEnd(targetLength, padChar);
+  const text = chars.join("");
+  const slack = targetLength - chars.length;
+
+  if (textAlign === "right") {
+    return `${padChar.repeat(slack)}${text}`;
+  }
+
+  if (textAlign === "center") {
+    const left = Math.floor(slack / 2);
+    const right = slack - left;
+    return `${padChar.repeat(left)}${text}${padChar.repeat(right)}`;
+  }
+
+  return `${text}${padChar.repeat(slack)}`;
 }
 
 export function charIndex(char: string, alphabet: readonly string[], padChar = DEFAULT_PAD_CHAR): number {

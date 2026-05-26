@@ -18,4 +18,5 @@ export {
   normalizeAlphabet,
   type AlphabetInput,
   type FormatNumberOptions,
+  type SplitFlapTextAlign,
 } from "./utils";

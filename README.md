@@ -47,10 +47,11 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
 
 ```tsx
 <SplitFlapDisplay
+  textAlign="center"
   rows={[
-    { value: "  TURN PODCASTS  ", length: 17, rollEvenWhenSettled: true },
+    { value: "TURN PODCASTS", length: 17, rollEvenWhenSettled: true },
     { value: "INTO A SEARCHABLE", length: 17, rollEvenWhenSettled: true, startDelayMs: 33 },
-    { value: "     LIBRARY     ", length: 17, rollEvenWhenSettled: true, startDelayMs: 66 },
+    { value: "LIBRARY", length: 17, rollEvenWhenSettled: true, startDelayMs: 66 },
   ]}
   timing={{
     digitStaggerMs: 11,
@@ -58,6 +59,8 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
   }}
 />
 ```
+
+Use `textAlign="left"` to keep text flush to the first cell, or set `textAlign` per row in a row config.
 
 `rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
 

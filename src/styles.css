@@ -29,6 +29,14 @@
   gap: var(--rff-gap);
 }
 
+.rff-row[data-rff-text-align="left"] {
+  justify-content: flex-start;
+}
+
+.rff-row[data-rff-text-align="right"] {
+  justify-content: flex-end;
+}
+
 .rff-cell {
   position: relative;
   display: block;

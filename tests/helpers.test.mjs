@@ -18,6 +18,8 @@ test("formatSplitFlapNumber pads and caps numeric displays", () => {
 
 test("fitSplitFlapText pads and truncates rows", () => {
   assert.equal(fitSplitFlapText("TURN", 8), "TURN    ");
+  assert.equal(fitSplitFlapText("TURN", 8, " ", "center"), "  TURN  ");
+  assert.equal(fitSplitFlapText("TURN", 8, " ", "right"), "    TURN");
   assert.equal(fitSplitFlapText("SEARCHABLE", 6), "SEARCH");
 });
 

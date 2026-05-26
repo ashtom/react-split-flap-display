@@ -1,10 +1,11 @@
 import { StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SplitFlapDisplay, type SplitFlapRowConfig } from "../src";
+import { SplitFlapDisplay, type SplitFlapRowConfig, type SplitFlapTextAlign } from "../src";
 import "./styles.css";
 
 type DisplayMode = "number" | "text";
 type ThemeMode = "dark" | "light";
+type DemoTextAlign = Extract<SplitFlapTextAlign, "left" | "center">;
 
 const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
 
@@ -20,11 +21,8 @@ function cleanDisplayText(value: string) {
     .trim();
 }
 
-function centerText(value: string, length: number) {
-  const chars = Array.from(cleanDisplayText(value)).slice(0, length);
-  const slack = Math.max(0, length - chars.length);
-  const left = Math.floor(slack / 2);
-  return `${" ".repeat(left)}${chars.join("")}`.padEnd(length, " ");
+function clipText(value: string, length: number) {
+  return Array.from(cleanDisplayText(value)).slice(0, length).join("");
 }
 
 function wrapText(value: string, rowCount: number, cellsPerRow: number) {
@@ -34,7 +32,7 @@ function wrapText(value: string, rowCount: number, cellsPerRow: number) {
     .filter(Boolean);
 
   if (explicitLines.length > 1) {
-    return Array.from({ length: rowCount }, (_, index) => centerText(explicitLines[index] ?? "", cellsPerRow));
+    return Array.from({ length: rowCount }, (_, index) => clipText(explicitLines[index] ?? "", cellsPerRow));
   }
 
   const words = cleanDisplayText(value).split(" ").filter(Boolean);
@@ -53,7 +51,7 @@ function wrapText(value: string, rowCount: number, cellsPerRow: number) {
   }
 
   if (current || rows.length === 0) rows.push(current);
-  return Array.from({ length: rowCount }, (_, index) => centerText(rows[index] ?? "", cellsPerRow));
+  return Array.from({ length: rowCount }, (_, index) => clipText(rows[index] ?? "", cellsPerRow));
 }
 
 function MarkIcon() {
@@ -74,6 +72,7 @@ function Demo() {
   const [numberValue, setNumberValue] = useState(1234);
   const [rowCount, setRowCount] = useState(3);
   const [cellsPerRow, setCellsPerRow] = useState(17);
+  const [textAlign, setTextAlign] = useState<DemoTextAlign>("center");
   const [message, setMessage] = useState("TURN PODCASTS INTO A SEARCHABLE LIBRARY");
   const [durationMs, setDurationMs] = useState(700);
   const [iconEnabled, setIconEnabled] = useState(true);
@@ -111,7 +110,7 @@ function Demo() {
 
   const displaySummary = mode === "number"
     ? `${digitCount} digits`
-    : `${rowCount} rows × ${cellsPerRow} cells`;
+    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign === "left" ? "left aligned" : "centered"}`;
 
   return (
     <main className="app-shell" data-theme={theme}>
@@ -206,6 +205,27 @@ function Demo() {
                 <span>Displayed text</span>
                 <textarea value={message} onChange={(event) => setMessage(event.currentTarget.value)} />
               </label>
+              <div className="field align-field">
+                <span>Alignment</span>
+                <div className="segmented-control">
+                  <button
+                    aria-pressed={textAlign === "center"}
+                    className={textAlign === "center" ? "is-active" : ""}
+                    type="button"
+                    onClick={() => setTextAlign("center")}
+                  >
+                    Center
+                  </button>
+                  <button
+                    aria-pressed={textAlign === "left"}
+                    className={textAlign === "left" ? "is-active" : ""}
+                    type="button"
+                    onClick={() => setTextAlign("left")}
+                  >
+                    Left
+                  </button>
+                </div>
+              </div>
               <div className="two-column-controls">
                 <label className="field range-field">
                   <span>Rows</span>
@@ -309,6 +329,7 @@ function Demo() {
               : null}
             rows={mode === "text" ? rows : undefined}
             startWhenVisible={false}
+            textAlign={mode === "text" ? textAlign : undefined}
             timing={{
               digitStaggerMs: mode === "number" ? 55 : 12,
               durationMs,
