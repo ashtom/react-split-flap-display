@@ -1,6 +1,7 @@
 import { StrictMode, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { SplitFlapDisplay, type SplitFlapRowConfig, type SplitFlapTextAlign } from "../src";
+import "../src/styles.css";
 import "./styles.css";
 
 type DisplayMode = "number" | "text";
