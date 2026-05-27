@@ -5,28 +5,43 @@ import test from "node:test";
 // (jsdom and Node provide no AudioContext). `clock` drives the audio currentTime
 // so the slot scheduler is deterministic.
 let clock = 0;
-const calls = { created: 0, started: 0, connects: 0, compressors: 0 };
+const calls = { created: 0, sources: 0, panners: 0, compressors: 0, convolvers: 0, oscillators: 0 };
 
 class FakeParam {
+  constructor() { this.value = 0; }
   setValueAtTime() { return this; }
   linearRampToValueAtTime() { return this; }
   exponentialRampToValueAtTime() { return this; }
 }
 class FakeNode {
-  constructor() { this.gain = new FakeParam(); this.frequency = { value: 0 }; this.Q = { value: 0 }; }
-  connect() { calls.connects++; return this; }
+  constructor() {
+    this.gain = new FakeParam();
+    this.frequency = new FakeParam();
+    this.Q = new FakeParam();
+    this.pan = new FakeParam();
+    this.threshold = new FakeParam();
+    this.ratio = new FakeParam();
+    this.attack = new FakeParam();
+    this.release = new FakeParam();
+    this.buffer = null;
+  }
+  connect() { return this; }
 }
-class FakeBufferSource extends FakeNode {
-  start() { calls.started++; }
+class FakeSource extends FakeNode {
+  constructor(counterKey) { super(); this.counterKey = counterKey; }
+  start() { calls[this.counterKey]++; }
   stop() {}
 }
 class FakeAudioContext {
   constructor() { this.state = "running"; this.sampleRate = 44100; this.destination = new FakeNode(); calls.created++; }
   get currentTime() { return clock; }
   createBuffer(_channels, length) { return { getChannelData: () => new Float32Array(length) }; }
-  createBufferSource() { return new FakeBufferSource(); }
+  createBufferSource() { return new FakeSource("sources"); }
+  createOscillator() { return new FakeSource("oscillators"); }
   createBiquadFilter() { return new FakeNode(); }
   createGain() { return new FakeNode(); }
+  createStereoPanner() { calls.panners++; return new FakeNode(); }
+  createConvolver() { calls.convolvers++; return new FakeNode(); }
   createDynamicsCompressor() { calls.compressors++; return new FakeNode(); }
   resume() { return Promise.resolve(); }
 }
@@ -36,26 +51,26 @@ globalThis.window.AudioContext = FakeAudioContext;
 
 const { playFlapClack, primeFlapSound } = await import("../dist/index.js");
 
-test("primeFlapSound lazily creates one context with a compressor bus", () => {
+test("primeFlapSound builds one context with a reverb + compressor/limiter bus", () => {
   primeFlapSound();
   primeFlapSound();
   assert.equal(calls.created, 1, "one shared AudioContext");
-  assert.equal(calls.compressors, 1, "one master compressor");
+  assert.equal(calls.convolvers, 1, "one reverb convolver");
+  assert.equal(calls.compressors, 2, "a compressor and a limiter");
 });
 
-test("one flap synthesizes two layers (click + knock body)", () => {
+test("one flip is a multi-layer mechanical event, panned per column", () => {
   clock = 1; // advance past any queued slot
-  calls.started = 0; calls.connects = 0;
-  playFlapClack();
-  assert.equal(calls.started, 2, "a click source and a body source");
-  assert.ok(calls.connects >= 6, "two layers, each source -> filter -> gain -> master");
+  calls.sources = 0; calls.panners = 0; calls.oscillators = 0;
+  playFlapClack({ column: 0, columns: 8 });
+  assert.equal(calls.panners, 1, "one stereo panner for the flip");
+  assert.ok(calls.sources >= 3, "actuator tick + plastic body + sharp edge, at least");
 });
 
 test("a burst fans out into a riffle and is density-capped", () => {
   clock = 5; // fresh window
-  calls.started = 0;
-  for (let i = 0; i < 40; i++) playFlapClack(); // all in the same audio frame
-  const flaps = calls.started / 2;
-  assert.ok(flaps > 1, "rapid flips become several flaps, not one");
-  assert.ok(flaps <= 12, "look-ahead window caps how many are scheduled");
+  calls.panners = 0;
+  for (let i = 0; i < 40; i++) playFlapClack({ column: i % 8, columns: 8 });
+  assert.ok(calls.panners > 1, "rapid flips become several flaps, not one");
+  assert.ok(calls.panners <= 8, "look-ahead window caps how many overlap");
 });

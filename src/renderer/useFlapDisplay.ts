@@ -152,11 +152,14 @@ export function useFlapDisplay(
     cellsRef.current = cells;
     prevValuesRef.current = finalValues;
 
-    // Every flap flip across the board, sorted, so the rAF loop can emit a
-    // clack as each one comes due. The shared engine throttles the rate.
-    const tickTimes: number[] = [];
-    for (const cell of cells) for (const t of cell.timeline.ticks) tickTimes.push(t.dueMs);
-    tickTimes.sort((a, b) => a - b);
+    // Every flap flip across the board (time + column for stereo pan), sorted,
+    // so the rAF loop can voice each as it comes due. The engine caps density.
+    const flapEvents: Array<{ t: number; col: number; cols: number }> = [];
+    for (const cell of cells) {
+      const cols = rows[cell.rowIndex]?.digitCount ?? 0;
+      for (const tk of cell.timeline.ticks) flapEvents.push({ t: tk.dueMs, col: cell.cellIndex, cols });
+    }
+    flapEvents.sort((a, b) => a.t - b.t);
     let soundCursor = 0;
 
     if (!animate || completion <= 0) {
@@ -179,16 +182,17 @@ export function useFlapDisplay(
     const tick = (now: number) => {
       const elapsed = now - start;
       elapsedRef.current = Math.min(elapsed, completion);
-      // One flap per flip that came due this frame, so the riffle thickens with
-      // the cascade; the engine's slot scheduler fans them out and caps density.
-      let fired = 0;
-      while (soundCursor < tickTimes.length && tickTimes[soundCursor]! <= elapsed) {
+      // Voice each flip that came due this frame (capped per frame; the engine
+      // also slot-caps), so the riffle thickens with the cascade and pans by
+      // column.
+      let emitted = 0;
+      while (soundCursor < flapEvents.length && flapEvents[soundCursor]!.t <= elapsed) {
+        if (soundRef.current && emitted < 12) {
+          const ev = flapEvents[soundCursor]!;
+          playFlapClack({ column: ev.col, columns: ev.cols });
+          emitted++;
+        }
         soundCursor++;
-        fired++;
-      }
-      if (soundRef.current && fired > 0) {
-        const n = Math.min(fired, 8);
-        for (let i = 0; i < n; i++) playFlapClack();
       }
       if (elapsed >= completion) {
         rafRef.current = null;

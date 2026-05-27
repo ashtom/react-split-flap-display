@@ -160,6 +160,7 @@ type CellRefs = {
 
 type PlannedCellTick = {
   animationMs: number;
+  column: number;
   dueMs: number;
   fromChar: string;
   refs: CellRefs;
@@ -538,7 +539,7 @@ function SplitFlapRow({
           targetChar,
           timing,
         });
-        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push({ ...tick, refs });
+        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push({ ...tick, refs, column: digitIndex });
         if (plan.ticks.length > 0) {
           batchAt(plan.settleMs).settles.push({ char: plan.finalChar, dueMs: plan.settleMs, refs });
         }
@@ -555,7 +556,9 @@ function SplitFlapRow({
           // One flap per tick in the batch; the engine fans them into a riffle.
           if (sound) {
             const flaps = Math.min(batch.ticks.length, 8);
-            for (let i = 0; i < flaps; i++) playFlapClack();
+            for (let i = 0; i < flaps; i++) {
+              playFlapClack({ column: batch.ticks[i]!.column, columns: row.digitCount });
+            }
           }
           for (const settle of batch.settles) {
             settleCell(settle.refs, settle.char);
@@ -608,7 +611,7 @@ function SplitFlapRow({
           if (animationRunRef.current !== runId) return;
           writeFaces(refs, fromChar, toChar);
           triggerFlap(refs, tick.animationMs);
-          if (sound) playFlapClack();
+          if (sound) playFlapClack({ column: digitIndex, columns: row.digitCount });
         });
         cancelTasks.push(cancelTask);
         scheduledAt += tick.gapMs;
