@@ -99,19 +99,58 @@ function animateFromUrl(): boolean {
   return new URLSearchParams(window.location.search).get("animate") !== "0";
 }
 
+const DEFAULT_MESSAGE = "TURN PODCASTS INTO A SEARCHABLE LIBRARY";
+
+function urlParams(): URLSearchParams | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search);
+}
+
+function urlInt(name: string, fallback: number, min: number, max: number): number {
+  const raw = urlParams()?.get(name);
+  const value = raw == null ? NaN : Number.parseInt(raw, 10);
+  return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
+}
+
+function initialRowCount(): number {
+  // The slider caps at 12; the URL may request larger boards for profiling.
+  return urlInt("rows", 3, 1, 60);
+}
+
+function initialCellsPerRow(): number {
+  return urlInt("cols", 17, 4, 80);
+}
+
+function initialIconEnabled(): boolean {
+  return urlParams()?.get("icon") !== "0";
+}
+
+// `?fill=1` packs every cell with a deterministic letter so the whole board
+// animates — used to profile renderers at a worst-case board such as 12 x 24.
+function initialMessage(): string {
+  const params = urlParams();
+  if (params?.get("fill") !== "1") return DEFAULT_MESSAGE;
+  const rows = initialRowCount();
+  const cols = initialCellsPerRow();
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (_, c) => letters[(r * 7 + c * 3) % letters.length]).join(""),
+  ).join("\n");
+}
+
 function Demo() {
   const [animationKey, setAnimationKey] = useState(0);
   const [mode, setMode] = useState<DisplayMode>("text");
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [digitCount, setDigitCount] = useState(4);
   const [numberValue, setNumberValue] = useState(1234);
-  const [rowCount, setRowCount] = useState(3);
-  const [cellsPerRow, setCellsPerRow] = useState(17);
+  const [rowCount, setRowCount] = useState(initialRowCount);
+  const [cellsPerRow, setCellsPerRow] = useState(initialCellsPerRow);
   const [textAlign, setTextAlign] = useState<DemoTextAlign>("center");
-  const [message, setMessage] = useState("TURN PODCASTS INTO A SEARCHABLE LIBRARY");
+  const [message, setMessage] = useState(initialMessage);
   const [durationMs, setDurationMs] = useState(700);
   const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
-  const [iconEnabled, setIconEnabled] = useState(true);
+  const [iconEnabled, setIconEnabled] = useState(initialIconEnabled);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
   const [settingsVisible, setSettingsVisible] = useState(true);

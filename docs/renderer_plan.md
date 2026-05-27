@@ -176,10 +176,25 @@ staggering — is identical across renderers.
   correct cards, glyphs, seams, theming, and layout, with WebGL using a real GL
   context (not the fallback).
 
-## Recommendation
+## Recommendation (validated by profiling)
 
-The cheap wins land first: try `dom-fold` (CSS-only) and re-profile the 12 × 24
-Replay; if the active-face ceiling rises enough it may be sufficient. Reach for
-`canvas` when boards get large, and `webgl` for the densest boards or to bank
-headroom. Stop investing in scheduler/stagger/icon-path tuning — the profile
-shows that axis is exhausted; the remaining wins are in the layer model.
+The renderers have now been profiled at 288, 800, and 1800 cells on a real GPU
+(see `docs/performance-profile.md`, "Renderer Comparison"). The data overturns
+the original Tier 0 hypothesis:
+
+- **Use `canvas` or `webgl` for dense boards.** Both hold a locked 60 fps with
+  zero dropped frames from 288 to 1800 cells, while the DOM renderers fall from
+  59 → 18 → 2 fps. Board size becomes a non-issue.
+- **Keep `dom` as the small-board default** (accessible, CSS-themeable, smooth at
+  typical sizes; `dom-batched` is a marginal scripting win).
+- **`dom-fold` is not recommended.** Profiling shows it is the *slowest* option at
+  every size: dropping the per-cell 3D context removes the GPU layer promotion
+  that makes the `rotateX` flip cheap, so the flat fold regresses to main-thread
+  work. The Tier 0 premise — that the 3D context is the expensive input — is
+  disproven; the 3D context is what *enables* cheap compositor-thread animation.
+  `dom-fold` stays selectable as an instructive comparison, not a fast path.
+
+Remaining headroom for the GPU paths: move the webgl fold into the vertex shader
+(true instancing) and/or run canvas/webgl on an `OffscreenCanvas` worker. Neither
+is needed for 60 fps at the sizes tested — they would bank headroom for extreme
+boards.

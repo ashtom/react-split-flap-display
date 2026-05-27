@@ -77,3 +77,67 @@ The expensive work is mostly browser rendering pipeline work: compositing, draw-
 ## Recommendation
 
 Do not spend more time on the checkbox or icon path first. The next useful optimization should reduce simultaneous active faces or switch large boards away from hundreds of independently animated DOM faces.
+
+---
+
+# Renderer Comparison: 12×24 → 30×60 (2026-05-27)
+
+Captured on `renderer-config-option` after the `dom-fold`, `canvas`, and `webgl`
+renderers landed. Methodology: headless Chrome (`--headless=new`) on an **Apple
+M4 (ANGLE Metal — real GPU, not SwiftShader)**, demo served from `dist-demo`. For
+each renderer the harness loads a fully-packed board (`?fill=1`, icon off),
+injects a `requestAnimationFrame` sampler, clicks **Replay**, and samples frame
+deltas for 6 s. `drawFrames` counts how many frames the imperative renderers
+actually painted (proves they animated). Reproduced across runs; numbers are
+representative.
+
+| cells | renderer | fps (mean) | p95 frame | max frame | frames >32ms | jank (ms) | drawFrames |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **288** (12×24) | dom | 59 | 17 | 67 | 4 | 133 | – |
+| | dom-batched | 59 | 17 | 67 | 4 | 133 | – |
+| | dom-fold | 38 | 83 | 233 | 57 | 2248 | – |
+| | canvas | **60** | 18 | 18 | **0** | **0** | 215 |
+| | webgl | **60** | 18 | 18 | **0** | **0** | 216 |
+| **800** (20×40) | dom | 18 | 233 | 300 | 57 | 4064 | – |
+| | dom-batched | 19 | 217 | 234 | 57 | 4064 | – |
+| | dom-fold | 6 | 383 | 433 | 23 | 5066 | – |
+| | canvas | **60** | 18 | 18 | **0** | **0** | 330 |
+| | webgl | **60** | 18 | 18 | **0** | **0** | 331 |
+| **1800** (30×60) | dom | 2 | 900 | 900 | 11 | 5400 | – |
+| | dom-batched | 2 | 817 | 817 | 11 | 4750 | – |
+| | dom-fold | 1.5 | 1067 | 1067 | 9 | 5750 | – |
+| | canvas | **60** | 18 | 18 | **0** | **0** | 362 |
+| | webgl | **60** | 18 | 18 | **0** | **0** | 362 |
+
+## Findings
+
+1. **The DOM renderers collapse as the board grows.** 59 fps at 288 cells, 18 fps
+   at 800, 2 fps at 1800. This is exactly the "crappy as the display gets larger"
+   behavior — and it shows up even on a fast GPU. `dom-batched` is marginally
+   better than `dom` (less scripting churn) but follows the same curve, confirming
+   scheduling was never the lever.
+
+2. **`canvas` and `webgl` hold a locked 60 fps with zero dropped frames at every
+   size**, 288 → 1800 cells. `drawFrames` (215→362) proves they painted every
+   frame and then stopped when the animation settled (no idle work). Collapsing
+   the board to a single layer / a single draw call removes the per-cell cost
+   entirely — the scaling is effectively flat.
+
+3. **`dom-fold` is the *worst* option, not a win.** The Tier 0 hypothesis (that
+   the per-cell 3D context is the compositor's expensive input) is **disproven**.
+   Removing `perspective` / `preserve-3d` / `backface-visibility:hidden` removes
+   the very thing that lets Chrome promote each flipping face to a GPU layer and
+   animate the transform on the compositor thread. The flat `scaleY` projection
+   falls back to main-thread work and is ~2× slower than the 3D `rotateX` it was
+   meant to replace.
+
+## Recommendation (updated)
+
+- For dense boards, use **`canvas`** (simplest, themeable-by-redraw, flat 60 fps)
+  or **`webgl`** (one draw call/frame, most headroom). Both make board size a
+  non-issue on this hardware.
+- Keep **`dom`** as the default for small boards (accessible, CSS-themeable,
+  smooth at typical sizes).
+- **Do not use `dom-fold`** for performance — it regresses. It remains selectable
+  and is instructive (it demonstrates that the 3D context is what enables cheap
+  GPU compositing), but it is not a recommended path.
