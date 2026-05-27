@@ -49,7 +49,7 @@ class FakeAudioContext {
 globalThis.window = globalThis.window ?? {};
 globalThis.window.AudioContext = FakeAudioContext;
 
-const { playFlapClack, primeFlapSound } = await import("../dist/index.js");
+const { playFlapClack, primeFlapSound, setFlapSoundParams } = await import("../dist/index.js");
 
 test("primeFlapSound builds one context with a reverb + compressor/limiter bus", () => {
   primeFlapSound();
@@ -60,6 +60,9 @@ test("primeFlapSound builds one context with a reverb + compressor/limiter bus",
 });
 
 test("one flip is a multi-layer mechanical event, panned per column", () => {
+  // The synthesis layers each other when their levels are non-zero (the default
+  // preset zeroes most of them, so set them here to exercise the full anatomy).
+  setFlapSoundParams({ tickGain: 0.05, bodyGain: 0.2, edgeGain: 0.13, crispChance: 0 });
   clock = 1; // advance past any queued slot
   calls.sources = 0; calls.panners = 0; calls.oscillators = 0;
   playFlapClack({ column: 0, columns: 8 });
