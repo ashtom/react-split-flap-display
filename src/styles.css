@@ -227,8 +227,10 @@
  * dom-fold renderer: drop the per-cell 3D context so the same rotateX keyframes
  * project orthographically into a flat scaleY fold. rotateX(90deg) becomes
  * scaleY(0) and rotateX(-90deg) becomes scaleY(0), giving the split-flap fold
- * without a 3D rendering context per cell — far cheaper for the compositor on
- * large boards. All faces, content, theming, and the icon overlay are reused.
+ * without a 3D rendering context per cell. Removing that context also removes
+ * the GPU layer promotion that makes the 3D flip cheap, so this is in fact the
+ * slowest renderer at every size — kept for comparison only. All faces, content,
+ * theming, and the icon overlay are reused.
  */
 .rff-display[data-rff-renderer="dom-fold"] .rff-cell {
   perspective: none;

@@ -126,6 +126,14 @@ function WebglBoard(props: ImperativeRendererProps) {
     const atlasW = Math.min(maxTex, cols * sw);
     const atlasH = Math.min(maxTex, rowsCount * sh);
 
+    if (cols * sw > maxTex || rowsCount * sh > maxTex) {
+      // The glyph atlas would exceed the GPU's MAX_TEXTURE_SIZE, so later cards
+      // would land outside it and sample garbage. The 2D canvas renderer has no
+      // such limit — fall back rather than draw a corrupt board.
+      setFallback(true);
+      return;
+    }
+
     const atlas = document.createElement("canvas");
     atlas.width = atlasW;
     atlas.height = atlasH;
@@ -306,10 +314,18 @@ function WebglBoard(props: ImperativeRendererProps) {
       return shader;
     };
     const program = gl.createProgram()!;
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX_SHADER));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER));
+    const vertexShader = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
+    const fragmentShader = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    gl.attachShader(program, vertexShader);
+    gl.attachShader(program, fragmentShader);
     gl.linkProgram(program);
+    // The shaders are baked into the linked program; flag them for deletion now
+    // so the GPU reclaims them once the program goes away (or immediately, here,
+    // if linking failed).
+    gl.deleteShader(vertexShader);
+    gl.deleteShader(fragmentShader);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
       setFallback(true);
       return;
     }
@@ -322,8 +338,15 @@ function WebglBoard(props: ImperativeRendererProps) {
     measureSigRef.current = "";
 
     return () => {
+      // Release the GPU resources this component created so unmounting (or
+      // falling back to canvas) doesn't leak them.
+      gl.deleteProgram(program);
+      gl.deleteBuffer(bufferRef.current);
+      gl.deleteTexture(atlasTexRef.current);
       glRef.current = null;
       programRef.current = null;
+      bufferRef.current = null;
+      atlasTexRef.current = null;
     };
   }, []);
 
@@ -374,7 +397,17 @@ function WebglBoard(props: ImperativeRendererProps) {
       return;
     }
     const pending = rasterizeSvgIcon(iconHostRef.current, color);
-    if (!pending) return;
+    if (!pending) {
+      // The icon node has no SVG to rasterize (e.g. switched to a non-SVG icon).
+      // Drop any previously rasterized image so the atlas stops drawing a stale
+      // icon.
+      if (iconImageRef.current) {
+        iconImageRef.current = null;
+        measureSigRef.current = "";
+        if (applyMeasure()) redraw(true);
+      }
+      return;
+    }
     pending
       .then((img) => {
         iconImageRef.current = img;

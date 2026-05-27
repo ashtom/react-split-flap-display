@@ -42,8 +42,9 @@ export type { SplitFlapTiming } from "./timeline";
  * - `dom-batched`: same DOM/CSS faces, but every tick due in the same frame is
  *   grouped into one batched write. Cheaper scripting churn on dense boards.
  * - `dom-fold`: same DOM/CSS faces with a flat (orthographic) `scaleY` fold
- *   instead of a 3D rotation, removing the per-cell 3D context so the compositor
- *   has far less work on large boards.
+ *   instead of a 3D rotation. Dropping the per-cell 3D context also drops the
+ *   GPU layer promotion that makes the `dom` flip cheap, so it is the slowest
+ *   path at every size — kept for comparison, not as a performance option.
  * - `canvas`: a single 2D canvas per board — one layer instead of hundreds of
  *   independently animated faces.
  * - `webgl`: a GPU renderer that draws the whole board as textured quads.

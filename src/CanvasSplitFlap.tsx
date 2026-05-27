@@ -132,7 +132,17 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
       return;
     }
     const pending = rasterizeSvgIcon(iconHostRef.current, color);
-    if (!pending) return;
+    if (!pending) {
+      // The icon node has no SVG to rasterize (e.g. switched to a non-SVG icon).
+      // Drop any previously rasterized image and its sprite so the canvas stops
+      // drawing a stale icon.
+      if (iconImageRef.current) {
+        iconImageRef.current = null;
+        spritesRef.current.delete(ICON_SENTINEL);
+        redraw(true);
+      }
+      return;
+    }
     pending
       .then((img) => {
         iconImageRef.current = img;

@@ -149,7 +149,7 @@ scales as the number of cells grows. Pick one with the `renderer` prop:
 **Choosing for board size.** The DOM renderers animate one element per flap, so
 cost scales with the number of cells; the canvas/WebGL renderers collapse the
 board to a single layer, so cost is effectively flat. Measured on an Apple M4
-(real GPU), Replaying a fully-packed board:
+(real GPU), replaying a fully-packed board:
 
 | board | `dom` | `canvas` / `webgl` |
 | --- | --- | --- |
