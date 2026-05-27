@@ -11,6 +11,7 @@ The package is a standalone extraction of a production split-flap animation patt
 - configurable timing and deceleration
 - optional icon slot inside a chosen row/cell
 - CSS variables for sizing, color, borders, and physical flap styling
+- a pluggable rendering backend (DOM, 2D canvas, or WebGL) that keeps large boards at 60fps
 
 ## Install
 
@@ -126,6 +127,47 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
 }
 ```
 
+## Renderers
+
+Every renderer produces the same split-flap animation, the same public API, and
+the same accessible output (`role="img"` with an `aria-label`; the flaps are
+decorative). They differ only in how the board is drawn, which determines how it
+scales as the number of cells grows. Pick one with the `renderer` prop:
+
+```tsx
+<SplitFlapDisplay rows={rows} renderer="canvas" />
+```
+
+| `renderer` | How it draws | Use it for |
+| --- | --- | --- |
+| `"dom"` *(default)* | One element per flap; the flip is a CSS 3D `rotateX`, GPU-composited. | Small/typical boards. Fully CSS-themeable, accessible, smooth at normal sizes. |
+| `"canvas"` | The whole board on one 2D canvas; only changed cells repaint. | Large/dense boards. Flat 60fps regardless of cell count. |
+| `"webgl"` | The whole board as batched quads from one glyph atlas, one draw call per frame. | The densest boards, or to bank headroom. Falls back to `canvas` if WebGL is unavailable. |
+| `"dom-batched"` | Same as `"dom"`, but coalesces per-frame writes. | A marginal scripting win over `"dom"`; same scaling limits. |
+| `"dom-fold"` | Same DOM faces with a flat `scaleY` fold instead of the 3D rotation. | Not recommended — see below. |
+
+**Choosing for board size.** The DOM renderers animate one element per flap, so
+cost scales with the number of cells; the canvas/WebGL renderers collapse the
+board to a single layer, so cost is effectively flat. Measured on an Apple M4
+(real GPU), replaying a fully-packed board:
+
+| board | `dom` | `canvas` / `webgl` |
+| --- | --- | --- |
+| 288 cells (12×24) | ~59fps | **60fps** |
+| 800 cells (20×40) | ~18fps | **60fps** |
+| 1800 cells (30×60) | ~2fps | **60fps** |
+
+So: keep the default `"dom"` for normal displays, and switch to `"canvas"` (or
+`"webgl"`) once a board gets large enough to drop frames. The trade-off for the
+canvas/WebGL paths is that flap styling comes from the resolved CSS variables at
+render time rather than live CSS.
+
+> `"dom-fold"` is kept for completeness but is **not** a performance option:
+> dropping the 3D context removes the GPU layer promotion that makes the `"dom"`
+> flip cheap, so it is the slowest renderer at every size. See
+> [`docs/performance-profile.md`](docs/performance-profile.md) and
+> [`docs/renderer_plan.md`](docs/renderer_plan.md) for the full comparison.
+
 ## Development
 
 ```sh
@@ -134,4 +176,6 @@ pnpm test
 pnpm dev
 ```
 
-The demo includes a four-digit number display and a 17-cell, three-row headline variant.
+The demo includes a four-digit number display, a 17-cell three-row headline
+variant, and a renderer selector. It accepts `?renderer=`, `?rows=`, `?cols=`,
+`?icon=0`, and `?fill=1` query parameters for sharing a configuration.

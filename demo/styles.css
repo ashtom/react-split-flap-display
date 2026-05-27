@@ -193,6 +193,19 @@ legend {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.renderer-band {
+  max-width: 78rem;
+  margin: 1.5rem auto 0;
+}
+
+.renderer-control {
+  margin: 0;
+}
+
+.renderer-segmented {
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+}
+
 .segmented-control button,
 .command-button {
   min-height: 2.5rem;
@@ -230,6 +243,12 @@ legend {
   color: var(--accent-contrast);
 }
 
+.secondary-command:hover {
+  border-color: var(--border);
+  background: var(--surface-strong);
+  color: var(--text);
+}
+
 .field {
   display: grid;
   gap: 0.4rem;
@@ -264,7 +283,7 @@ input[type="number"] {
 }
 
 textarea {
-  min-height: 13rem;
+  min-height: 9rem;
   padding: 0.7rem 0.75rem;
   resize: vertical;
   line-height: 1.45;
@@ -361,7 +380,7 @@ output {
   align-items: start;
   justify-items: center;
   overflow-x: auto;
-  padding: 0 1.5rem 1.5rem;
+  padding: 1.5rem;
 }
 
 .flight-wall {
@@ -430,6 +449,7 @@ output {
     line-height: 1.15;
   }
 
+  .renderer-band,
   .settings-band,
   .display-band {
     margin-top: 1rem;
@@ -494,7 +514,7 @@ output {
   .display-scroll {
     align-items: start;
     justify-items: center;
-    padding: 0 0.125rem 0.75rem;
+    padding: 0.75rem 0.125rem;
   }
 
   .display-header {

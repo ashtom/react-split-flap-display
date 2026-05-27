@@ -20,19 +20,38 @@ import {
   formatSplitFlapNumber,
   normalizeAlphabet,
 } from "./utils";
+import {
+  type NormalizedRow,
+  type SplitFlapTiming,
+  normalizeTiming,
+  planCellTimeline,
+  tickPlan,
+} from "./timeline";
+import { CanvasSplitFlap } from "./CanvasSplitFlap";
+import { WebglSplitFlap } from "./WebglSplitFlap";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export type SplitFlapTiming = {
-  tickMs: number;
-  decelerationTailMs: number[];
-  durationMs: number;
-  digitStaggerMs: number;
-  rowStaggerMs: number;
-  launchDelayMs: number;
-  iconTickMultiplier: number;
-  iconPauseMs: number;
-};
+export type { SplitFlapTiming } from "./timeline";
+
+/**
+ * Selects how a board is rendered and animated.
+ *
+ * - `dom`: DOM/CSS faces with a 3D `rotateX` flip; each cell tick is scheduled
+ *   independently. The original path.
+ * - `dom-batched`: same DOM/CSS faces, but every tick due in the same frame is
+ *   grouped into one batched write. Cheaper scripting churn on dense boards.
+ * - `dom-fold`: same DOM/CSS faces with a flat (orthographic) `scaleY` fold
+ *   instead of a 3D rotation. Dropping the per-cell 3D context also drops the
+ *   GPU layer promotion that makes the `dom` flip cheap, so it is the slowest
+ *   path at every size — kept for comparison, not as a performance option.
+ * - `canvas`: a single 2D canvas per board — one layer instead of hundreds of
+ *   independently animated faces.
+ * - `webgl`: a GPU renderer that draws the whole board as textured quads.
+ *
+ * See `docs/renderer_plan.md` for the rationale and roadmap.
+ */
+export type SplitFlapRenderer = "dom" | "dom-batched" | "dom-fold" | "canvas" | "webgl";
 
 export type SplitFlapIconPlacement = {
   rowIndex?: number;
@@ -67,6 +86,7 @@ export type SplitFlapDisplayProps = {
   iconPlacement?: SplitFlapIconPlacement | null;
   onAnimationComplete?: () => void;
   padChar?: string;
+  renderer?: SplitFlapRenderer;
   rollEvenWhenSettled?: boolean;
   rowClassName?: string;
   startWhenVisible?: boolean;
@@ -76,18 +96,8 @@ export type SplitFlapDisplayProps = {
   visibilityThreshold?: number;
 };
 
-type NormalizedRow = {
-  alphabet: string[];
-  className?: string;
-  digitCount: number;
-  padChar: string;
-  rollEvenWhenSettled: boolean;
-  startDelayMs: number;
-  textAlign?: SplitFlapTextAlign;
-  value: string;
-};
-
 type CellRefs = {
+  flipVariant: boolean;
   topText: HTMLSpanElement | null;
   bottomText: HTMLSpanElement | null;
   nextFullText: HTMLSpanElement | null;
@@ -98,29 +108,86 @@ type CellRefs = {
   nextHalfFace: HTMLSpanElement | null;
 };
 
-type Tick = {
+type PlannedCellTick = {
   animationMs: number;
-  gapMs: number;
+  dueMs: number;
+  fromChar: string;
+  refs: CellRefs;
+  toChar: string;
 };
 
-const DEFAULT_TIMING: SplitFlapTiming = {
-  tickMs: 24,
-  decelerationTailMs: [60, 95, 145, 180],
-  durationMs: 600,
-  digitStaggerMs: 55,
-  rowStaggerMs: 0,
-  launchDelayMs: 0,
-  iconTickMultiplier: 10,
-  iconPauseMs: 1000,
+type PlannedCellSettle = {
+  char: string;
+  dueMs: number;
+  refs: CellRefs;
 };
 
-function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
-  return {
-    ...DEFAULT_TIMING,
-    ...timing,
-    decelerationTailMs: timing?.decelerationTailMs?.length
-      ? [...timing.decelerationTailMs]
-      : [...DEFAULT_TIMING.decelerationTailMs],
+type AnimationTask = {
+  callback: () => void;
+  canceled: boolean;
+  runAt: number;
+};
+
+const AUTO_ROW_STAGGER_CELL_THRESHOLD = 144;
+const AUTO_ROW_STAGGER_MAX_CELL_THRESHOLD = 216;
+const AUTO_ROW_STAGGER_MIN_ROWS = 6;
+const AUTO_ROW_STAGGER_MIN_MS = 48;
+const AUTO_ROW_STAGGER_MAX_MS = 180;
+
+function automaticRowStaggerMs(rows: NormalizedRow[]) {
+  const cellCount = rows.reduce((sum, row) => sum + row.digitCount, 0);
+  if (rows.length < AUTO_ROW_STAGGER_MIN_ROWS || cellCount < AUTO_ROW_STAGGER_CELL_THRESHOLD) {
+    return 0;
+  }
+
+  const pressure = Math.min(
+    1,
+    (cellCount - AUTO_ROW_STAGGER_CELL_THRESHOLD)
+    / (AUTO_ROW_STAGGER_MAX_CELL_THRESHOLD - AUTO_ROW_STAGGER_CELL_THRESHOLD),
+  );
+  return Math.round(
+    AUTO_ROW_STAGGER_MIN_MS
+    + ((AUTO_ROW_STAGGER_MAX_MS - AUTO_ROW_STAGGER_MIN_MS) * pressure),
+  );
+}
+
+let animationFrameId: number | null = null;
+let animationTasks: AnimationTask[] = [];
+
+function flushAnimationTasks(now: number) {
+  animationFrameId = null;
+  if (animationTasks.length === 0) return;
+
+  const remainingTasks: AnimationTask[] = [];
+  for (const task of animationTasks) {
+    if (task.canceled) continue;
+    if (task.runAt <= now) {
+      task.callback();
+    } else {
+      remainingTasks.push(task);
+    }
+  }
+
+  animationTasks = remainingTasks;
+  if (animationTasks.length > 0) {
+    animationFrameId = window.requestAnimationFrame(flushAnimationTasks);
+  }
+}
+
+function scheduleAnimationTask(delayMs: number, callback: () => void) {
+  const task: AnimationTask = {
+    callback,
+    canceled: false,
+    runAt: performance.now() + delayMs,
+  };
+
+  animationTasks.push(task);
+  if (animationFrameId === null) {
+    animationFrameId = window.requestAnimationFrame(flushAnimationTasks);
+  }
+
+  return () => {
+    task.canceled = true;
   };
 }
 
@@ -176,6 +243,7 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
   let entry = cells[index];
   if (!entry) {
     entry = {
+      flipVariant: false,
       topText: null,
       bottomText: null,
       nextFullText: null,
@@ -212,64 +280,28 @@ function triggerFlip(refs: CellRefs, animationMs: number) {
   const { bottomFace, nextHalfFace } = refs;
   if (!bottomFace || !nextHalfFace) return;
   const duration = `${animationMs}ms`;
+  const currentClass = refs.flipVariant ? "rff-cell-flipping-b" : "rff-cell-flipping-a";
+  const previousClass = refs.flipVariant ? "rff-cell-flipping-a" : "rff-cell-flipping-b";
+  refs.flipVariant = !refs.flipVariant;
+
   bottomFace.style.setProperty("--rff-flip-duration", duration);
   nextHalfFace.style.setProperty("--rff-flip-duration", duration);
-  bottomFace.classList.remove("rff-cell-flipping");
-  nextHalfFace.classList.remove("rff-cell-flipping");
-  void bottomFace.offsetWidth;
-  void nextHalfFace.offsetWidth;
-  bottomFace.classList.add("rff-cell-flipping");
-  nextHalfFace.classList.add("rff-cell-flipping");
+  bottomFace.classList.remove(previousClass);
+  nextHalfFace.classList.remove(previousClass);
+  bottomFace.classList.add(currentClass);
+  nextHalfFace.classList.add(currentClass);
 }
 
 function settleCell(refs: CellRefs, char: string) {
   writeFaces(refs, char, char);
-  refs.bottomFace?.classList.remove("rff-cell-flipping");
-  refs.nextHalfFace?.classList.remove("rff-cell-flipping");
-}
-
-function tickPlan(
-  prevChar: string,
-  targetChar: string,
-  alphabet: readonly string[],
-  timing: SplitFlapTiming,
-  padChar: string,
-  forceFullRotation: boolean,
-): Tick[] {
-  const prevIdx = charIndex(prevChar, alphabet, padChar);
-  const targetIdx = charIndex(targetChar, alphabet, padChar);
-  const alphabetLength = alphabet.length;
-  const rawDistance = ((targetIdx - prevIdx) % alphabetLength + alphabetLength) % alphabetLength;
-  const distance = rawDistance === 0 && forceFullRotation ? alphabetLength : rawDistance;
-  if (distance === 0) return [];
-
-  const tail = [...timing.decelerationTailMs];
-  const fastTicks = Math.max(0, distance - tail.length);
-  const tailForDistance = tail.slice(Math.max(0, tail.length - distance));
-  const baseTotal = fastTicks * timing.tickMs + tailForDistance.reduce((sum, ms) => sum + ms, 0);
-  const surplus = Math.max(0, timing.durationMs - baseTotal);
-  if (surplus > 0 && tailForDistance.length > 0) {
-    tailForDistance[tailForDistance.length - 1] = (tailForDistance[tailForDistance.length - 1] ?? 0) + surplus;
-  }
-
-  const ticks: Tick[] = [];
-  for (let step = 0; step < distance; step++) {
-    const reachedIdx = (prevIdx + 1 + step) % alphabetLength;
-    const isIcon = alphabet[reachedIdx] === ICON_SENTINEL;
-    const tailStep = step - fastTicks;
-    const baseAnimationMs = tailStep >= 0
-      ? tailForDistance[tailStep] ?? timing.tickMs
-      : timing.tickMs;
-    const animationMs = isIcon ? baseAnimationMs * timing.iconTickMultiplier : baseAnimationMs;
-    const gapMs = isIcon ? animationMs + timing.iconPauseMs : animationMs;
-    ticks.push({ animationMs, gapMs });
-  }
-  return ticks;
+  refs.bottomFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
+  refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
 }
 
 function SplitFlapRow({
   animate,
   animationKey,
+  denseRowTimeline,
   icon,
   iconBeforeChar,
   iconCellIndex,
@@ -283,6 +315,7 @@ function SplitFlapRow({
 }: {
   animate: boolean;
   animationKey: string | number;
+  denseRowTimeline: boolean;
   icon?: ReactNode;
   iconBeforeChar?: string;
   iconCellIndex?: number | null;
@@ -318,7 +351,8 @@ function SplitFlapRow({
     const initial = animate ? settledValueRef.current : finalValue;
     const chars = Array.from(initial.padEnd(row.digitCount, row.padChar));
     for (let i = 0; i < row.digitCount; i++) {
-      settleCell(cellAt(i), chars[i] ?? row.padChar);
+      const refs = cellAt(i);
+      settleCell(refs, chars[i] ?? row.padChar);
     }
   }, [animate, cellAt, finalValue, row.digitCount, row.padChar]);
 
@@ -355,7 +389,8 @@ function SplitFlapRow({
       const blanks = "".padStart(row.digitCount, row.padChar);
       settledValueRef.current = blanks;
       for (let i = 0; i < row.digitCount; i++) {
-        settleCell(cellAt(i), row.padChar);
+        const refs = cellAt(i);
+        settleCell(refs, row.padChar);
       }
     }
 
@@ -383,7 +418,80 @@ function SplitFlapRow({
     settledValueRef.current = finalValue;
     const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
     hasLaunchedRef.current = true;
-    const timeoutIds: number[] = [];
+
+    if (denseRowTimeline) {
+      const batches = new Map<number, {
+        settles: PlannedCellSettle[];
+        ticks: PlannedCellTick[];
+      }>();
+      const cancelTasks: Array<() => void> = [];
+      const batchAt = (dueMs: number) => {
+        const key = Math.max(0, Math.round(dueMs));
+        let batch = batches.get(key);
+        if (!batch) {
+          batch = { settles: [], ticks: [] };
+          batches.set(key, batch);
+        }
+        return batch;
+      };
+      let latestCompletionMs = 0;
+
+      for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
+        const prevChar = prevValue[digitIndex] ?? row.padChar;
+        const targetChar = finalValue[digitIndex] ?? row.padChar;
+        if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
+
+        const refs = cellAt(digitIndex);
+        const startDelay = launchDelay
+          + row.startDelayMs
+          + (rowIndex * timing.rowStaggerMs)
+          + (digitIndex * timing.digitStaggerMs);
+        const plan = planCellTimeline({
+          alphabet: alphabetFor(digitIndex),
+          forceFullRotation: row.rollEvenWhenSettled,
+          padChar: row.padChar,
+          prevChar,
+          startDelay,
+          targetChar,
+          timing,
+        });
+        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push({ ...tick, refs });
+        if (plan.ticks.length > 0) {
+          batchAt(plan.settleMs).settles.push({ char: plan.finalChar, dueMs: plan.settleMs, refs });
+        }
+        latestCompletionMs = Math.max(latestCompletionMs, plan.completionMs);
+      }
+
+      for (const [dueMs, batch] of batches) {
+        const cancelTask = scheduleAnimationTask(dueMs, () => {
+          if (animationRunRef.current !== runId) return;
+          for (const tick of batch.ticks) {
+            writeFaces(tick.refs, tick.fromChar, tick.toChar);
+            triggerFlip(tick.refs, tick.animationMs);
+          }
+          for (const settle of batch.settles) {
+            settleCell(settle.refs, settle.char);
+          }
+        });
+        cancelTasks.push(cancelTask);
+      }
+
+      if (latestCompletionMs > 0) {
+        const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
+          if (animationRunRef.current === runId) onComplete?.();
+        });
+        cancelTasks.push(cancelComplete);
+      } else {
+        onComplete?.();
+      }
+
+      return () => {
+        animationRunRef.current += 1;
+        for (const cancelTask of cancelTasks) cancelTask();
+      };
+    }
+
+    const cancelTasks: Array<() => void> = [];
     let latestCompletionMs = 0;
 
     for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
@@ -407,42 +515,45 @@ function SplitFlapRow({
         const fromChar = alphabet[walkIdx] ?? row.padChar;
         const nextIdx = (walkIdx + 1) % alphabet.length;
         const toChar = alphabet[nextIdx] ?? row.padChar;
-        const id = window.setTimeout(() => {
+        const cancelTask = scheduleAnimationTask(scheduledAt, () => {
           if (animationRunRef.current !== runId) return;
           writeFaces(refs, fromChar, toChar);
           triggerFlip(refs, tick.animationMs);
-        }, scheduledAt);
-        timeoutIds.push(id);
+        });
+        cancelTasks.push(cancelTask);
         scheduledAt += tick.gapMs;
         walkIdx = nextIdx;
       }
 
       const finalChar = alphabet[walkIdx] ?? row.padChar;
-      const settleId = window.setTimeout(() => {
+      const cancelSettle = scheduleAnimationTask(scheduledAt, () => {
         if (animationRunRef.current !== runId) return;
         settleCell(refs, finalChar);
-      }, scheduledAt);
-      timeoutIds.push(settleId);
+      });
+      cancelTasks.push(cancelSettle);
       latestCompletionMs = Math.max(latestCompletionMs, scheduledAt);
     }
 
     if (latestCompletionMs > 0) {
-      const completeId = window.setTimeout(() => {
+      const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
         if (animationRunRef.current === runId) onComplete?.();
-      }, latestCompletionMs);
-      timeoutIds.push(completeId);
+      });
+      cancelTasks.push(cancelComplete);
     }
 
     return () => {
       animationRunRef.current += 1;
-      for (const id of timeoutIds) clearTimeout(id);
+      for (const cancelTask of cancelTasks) cancelTask();
     };
   }, [
     alphabetFor,
     animate,
     animationKey,
     cellAt,
+    denseRowTimeline,
     finalValue,
+    icon,
+    iconCellIndex,
     onComplete,
     row,
     row.digitCount,
@@ -499,6 +610,7 @@ export function SplitFlapDisplay({
   iconPlacement = null,
   onAnimationComplete,
   padChar = DEFAULT_PAD_CHAR,
+  renderer = "dom",
   rollEvenWhenSettled = false,
   rowClassName,
   rows,
@@ -509,13 +621,21 @@ export function SplitFlapDisplay({
   value = "",
   visibilityThreshold = 0.35,
 }: SplitFlapDisplayProps) {
-  const resolvedTiming = useMemo(() => normalizeTiming(timing), [timing]);
   const normalizedRows = useMemo(
     () => normalizeRows({ alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value }),
     [alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value],
   );
+  const resolvedTiming = useMemo(() => {
+    const baseTiming = normalizeTiming(timing);
+    if (timing?.rowStaggerMs !== undefined) return baseTiming;
+    return {
+      ...baseTiming,
+      rowStaggerMs: automaticRowStaggerMs(normalizedRows),
+    };
+  }, [normalizedRows, timing]);
   const completeRowsRef = useRef(new Set<number>());
   const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");
+  const denseRowTimeline = renderer === "dom-batched";
 
   useEffect(() => {
     completeRowsRef.current = new Set();
@@ -528,10 +648,32 @@ export function SplitFlapDisplay({
     }
   }, [normalizedRows.length, onAnimationComplete]);
 
+  if (renderer === "canvas" || renderer === "webgl") {
+    const ImperativeRenderer = renderer === "webgl" ? WebglSplitFlap : CanvasSplitFlap;
+    return (
+      <ImperativeRenderer
+        animate={animate}
+        animationKey={animationKey}
+        ariaLabel={label}
+        className={className}
+        icon={icon}
+        iconPlacement={iconPlacement}
+        onAnimationComplete={onAnimationComplete}
+        renderer={renderer}
+        rows={normalizedRows}
+        startWhenVisible={startWhenVisible}
+        style={style}
+        timing={resolvedTiming}
+        visibilityThreshold={visibilityThreshold}
+      />
+    );
+  }
+
   return (
     <div
       aria-label={label}
       className={["rff-display", className].filter(Boolean).join(" ")}
+      data-rff-renderer={renderer}
       role="img"
       style={style}
     >
@@ -543,6 +685,7 @@ export function SplitFlapDisplay({
           <SplitFlapRow
             animate={animate}
             animationKey={animationKey}
+            denseRowTimeline={denseRowTimeline}
             icon={icon}
             iconBeforeChar={placement?.beforeChar}
             iconCellIndex={placement?.cellIndex ?? null}

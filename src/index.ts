@@ -4,9 +4,26 @@ export {
   SplitFlapDisplay,
   type SplitFlapDisplayProps,
   type SplitFlapIconPlacement,
+  type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTiming,
 } from "./SplitFlapDisplay";
+export {
+  type CellTimeline,
+  type CellVisual,
+  type PlannedTick,
+  planCellTimeline,
+  sampleCell,
+  tickPlan,
+} from "./timeline";
+export {
+  type BoardLayout,
+  type CellRect,
+  type FoldPiece,
+  type RowLayout,
+  foldPieces,
+  layoutBoard,
+} from "./renderer/scene";
 export {
   DEFAULT_ALPHABET,
   DEFAULT_PAD_CHAR,

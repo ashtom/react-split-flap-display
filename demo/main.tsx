@@ -1,6 +1,11 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SplitFlapDisplay, type SplitFlapRowConfig, type SplitFlapTextAlign } from "../src";
+import {
+  SplitFlapDisplay,
+  type SplitFlapRenderer,
+  type SplitFlapRowConfig,
+  type SplitFlapTextAlign,
+} from "../src";
 import "../src/styles.css";
 import "./styles.css";
 
@@ -13,6 +18,14 @@ const CELL_WIDTH_EM = 1.067;
 const CELL_GAP_EM = 0.25;
 const MAX_NUMBER_FONT_SIZE = 80;
 const MAX_TEXT_FONT_SIZE = 42.4;
+
+// `dom-batched` stays available on the component; it is just hidden from the demo.
+const RENDERERS: Array<{ value: SplitFlapRenderer; label: string }> = [
+  { value: "dom", label: "DOM" },
+  { value: "dom-fold", label: "DOM fold" },
+  { value: "canvas", label: "Canvas" },
+  { value: "webgl", label: "WebGL" },
+];
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
@@ -75,18 +88,69 @@ function MarkIcon() {
   );
 }
 
+function initialRenderer(): SplitFlapRenderer {
+  if (typeof window === "undefined") return "dom";
+  const value = new URLSearchParams(window.location.search).get("renderer");
+  return RENDERERS.some((option) => option.value === value) ? (value as SplitFlapRenderer) : "dom";
+}
+
+function animateFromUrl(): boolean {
+  if (typeof window === "undefined") return true;
+  return new URLSearchParams(window.location.search).get("animate") !== "0";
+}
+
+const DEFAULT_MESSAGE = "TURN PODCASTS INTO A SEARCHABLE LIBRARY";
+
+function urlParams(): URLSearchParams | null {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.search);
+}
+
+function urlInt(name: string, fallback: number, min: number, max: number): number {
+  const raw = urlParams()?.get(name);
+  const value = raw == null ? NaN : Number.parseInt(raw, 10);
+  return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
+}
+
+function initialRowCount(): number {
+  // The slider caps at 12; the URL may request larger boards for profiling.
+  return urlInt("rows", 3, 1, 60);
+}
+
+function initialCellsPerRow(): number {
+  return urlInt("cols", 17, 4, 80);
+}
+
+function initialIconEnabled(): boolean {
+  return urlParams()?.get("icon") !== "0";
+}
+
+// `?fill=1` packs every cell with a deterministic letter so the whole board
+// animates — used to profile renderers at a worst-case board such as 12 x 24.
+function initialMessage(): string {
+  const params = urlParams();
+  if (params?.get("fill") !== "1") return DEFAULT_MESSAGE;
+  const rows = initialRowCount();
+  const cols = initialCellsPerRow();
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  return Array.from({ length: rows }, (_, r) =>
+    Array.from({ length: cols }, (_, c) => letters[(r * 7 + c * 3) % letters.length]).join(""),
+  ).join("\n");
+}
+
 function Demo() {
   const [animationKey, setAnimationKey] = useState(0);
   const [mode, setMode] = useState<DisplayMode>("text");
   const [theme, setTheme] = useState<ThemeMode>("dark");
   const [digitCount, setDigitCount] = useState(4);
   const [numberValue, setNumberValue] = useState(1234);
-  const [rowCount, setRowCount] = useState(3);
-  const [cellsPerRow, setCellsPerRow] = useState(17);
+  const [rowCount, setRowCount] = useState(initialRowCount);
+  const [cellsPerRow, setCellsPerRow] = useState(initialCellsPerRow);
   const [textAlign, setTextAlign] = useState<DemoTextAlign>("center");
-  const [message, setMessage] = useState("TURN PODCASTS INTO A SEARCHABLE LIBRARY");
+  const [message, setMessage] = useState(initialMessage);
   const [durationMs, setDurationMs] = useState(700);
-  const [iconEnabled, setIconEnabled] = useState(true);
+  const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
+  const [iconEnabled, setIconEnabled] = useState(initialIconEnabled);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
   const [settingsVisible, setSettingsVisible] = useState(true);
@@ -154,9 +218,29 @@ function Demo() {
     if (isMobileViewport()) setSettingsVisible(false);
   };
 
+  const rendererLabel = RENDERERS.find((option) => option.value === renderer)?.label ?? renderer;
   const displaySummary = mode === "number"
-    ? `${digitCount} digits`
-    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned`;
+    ? `${digitCount} digits · ${rendererLabel}`
+    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned · ${rendererLabel}`;
+
+  const rendererField = (
+    <fieldset className="control-group renderer-control">
+      <legend>Renderer</legend>
+      <div className="segmented-control renderer-segmented">
+        {RENDERERS.map((option) => (
+          <button
+            aria-pressed={renderer === option.value}
+            className={renderer === option.value ? "is-active" : ""}
+            key={option.value}
+            type="button"
+            onClick={() => setRenderer(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
 
   return (
     <main className="app-shell" data-theme={theme}>
@@ -180,6 +264,10 @@ function Demo() {
           </button>
         </div>
       </header>
+
+      <section aria-label="Renderer" className="renderer-band">
+        {rendererField}
+      </section>
 
       <section aria-label="Settings" className="settings-band" hidden={!settingsVisible} id="settings-panel">
         <div className="settings-grid">
@@ -387,6 +475,7 @@ function Demo() {
         </div>
         <div className="display-scroll" ref={displayScrollRef}>
           <SplitFlapDisplay
+            animate={animateFromUrl()}
             animationKey={animationKey}
             className={`flight-wall ${mode === "number" ? "flight-wall-number" : "flight-wall-text"}`}
             digitCount={mode === "number" ? digitCount : undefined}
@@ -398,6 +487,7 @@ function Demo() {
                 rowIndex: mode === "number" ? undefined : resolvedIconRow,
               }
               : null}
+            renderer={renderer}
             rows={mode === "text" ? rows : undefined}
             startWhenVisible={false}
             style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}
@@ -407,7 +497,6 @@ function Demo() {
               durationMs,
               iconPauseMs: 1100,
               launchDelayMs: 100,
-              rowStaggerMs: 0,
             }}
             value={mode === "number" ? resolvedNumber : undefined}
           />

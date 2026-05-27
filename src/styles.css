@@ -24,6 +24,7 @@
 }
 
 .rff-row {
+  contain: layout paint style;
   display: flex;
   justify-content: center;
   gap: var(--rff-gap);
@@ -39,6 +40,7 @@
 
 .rff-cell {
   position: relative;
+  contain: layout paint style;
   display: block;
   width: var(--rff-cell-width);
   height: var(--rff-cell-height);
@@ -161,15 +163,23 @@
   transform: translateY(0);
 }
 
-.rff-face-bottom.rff-cell-flipping {
-  animation: rff-flip-out var(--rff-flip-duration) ease-in 1 forwards;
+.rff-face-bottom.rff-cell-flipping-a {
+  animation: rff-flip-out-a var(--rff-flip-duration) ease-in 1 forwards;
 }
 
-.rff-face-next-half.rff-cell-flipping {
-  animation: rff-flip-in var(--rff-flip-duration) ease-out 1 forwards;
+.rff-face-bottom.rff-cell-flipping-b {
+  animation: rff-flip-out-b var(--rff-flip-duration) ease-in 1 forwards;
 }
 
-@keyframes rff-flip-out {
+.rff-face-next-half.rff-cell-flipping-a {
+  animation: rff-flip-in-a var(--rff-flip-duration) ease-out 1 forwards;
+}
+
+.rff-face-next-half.rff-cell-flipping-b {
+  animation: rff-flip-in-b var(--rff-flip-duration) ease-out 1 forwards;
+}
+
+@keyframes rff-flip-out-a {
   0% {
     transform: rotateX(0deg);
   }
@@ -180,7 +190,18 @@
   }
 }
 
-@keyframes rff-flip-in {
+@keyframes rff-flip-out-b {
+  0% {
+    transform: rotateX(0deg);
+  }
+
+  50%,
+  100% {
+    transform: rotateX(90deg);
+  }
+}
+
+@keyframes rff-flip-in-a {
   0%,
   50% {
     transform: rotateX(-90deg);
@@ -189,4 +210,34 @@
   100% {
     transform: rotateX(0deg);
   }
+}
+
+@keyframes rff-flip-in-b {
+  0%,
+  50% {
+    transform: rotateX(-90deg);
+  }
+
+  100% {
+    transform: rotateX(0deg);
+  }
+}
+
+/*
+ * dom-fold renderer: drop the per-cell 3D context so the same rotateX keyframes
+ * project orthographically into a flat scaleY fold. rotateX(90deg) becomes
+ * scaleY(0) and rotateX(-90deg) becomes scaleY(0), giving the split-flap fold
+ * without a 3D rendering context per cell. Removing that context also removes
+ * the GPU layer promotion that makes the 3D flip cheap, so this is in fact the
+ * slowest renderer at every size — kept for comparison only. All faces, content,
+ * theming, and the icon overlay are reused.
+ */
+.rff-display[data-rff-renderer="dom-fold"] .rff-cell {
+  perspective: none;
+  transform-style: flat;
+}
+
+.rff-display[data-rff-renderer="dom-fold"] .rff-face {
+  transform-style: flat;
+  backface-visibility: visible;
 }
