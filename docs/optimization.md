@@ -10,9 +10,9 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
    - Replace per-tick `setTimeout` calls with cancellable tasks processed from one animation frame loop.
    - Keep row timing, digit staggering, icon pauses, and completion behavior unchanged.
 
-2. Remove forced layout from flip restarts.
-   - `triggerFlap()` currently forces layout with `offsetWidth` before adding animation classes back.
-   - Replace that with a restart strategy that separates class removal and class addition across frame phases or uses animation identifiers.
+2. Remove forced layout from flip restarts. Done.
+   - `triggerFlap()` restarts the animation by toggling between two class variants (`rsf-cell-flipping-a` / `rsf-cell-flipping-b`) instead of forcing layout with `offsetWidth`.
+   - The alternating classes act as distinct animation identifiers, so the keyframes replay without a synchronous reflow.
 
 3. Spread large board work across row batches.
    - Add an automatic or configurable row stagger for large row counts.
