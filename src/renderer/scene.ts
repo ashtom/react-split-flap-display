@@ -8,7 +8,6 @@ export type BoardTheme = {
   fontWeight: string;
   faceBg: string;
   faceColor: string;
-  highlightBg: string;
   highlightColor: string;
   border: string;
   borderSubtle: string;
@@ -31,13 +30,12 @@ export type BoardLayout = { width: number; height: number; rows: RowLayout[] };
  * nothing but still reserves space so visible neighbors keep their position.
  * Kept in sync with the `--rsf-hidden-width` ratio in `styles.css`.
  */
-export const HIDDEN_COLUMN_WIDTH_RATIO = 0.7;
+export const HIDDEN_COLUMN_WIDTH_RATIO = 0.49;
 
 const FALLBACK = {
   faceBg: "#f7f7f2",
   faceColor: "#191919",
-  highlightBg: "#f5c518",
-  highlightColor: "#191919",
+  highlightColor: "#f5c518",
   border: "rgba(0,0,0,0.22)",
   borderSubtle: "rgba(0,0,0,0.14)",
   seam: "#d7d7d7",
@@ -84,7 +82,6 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
     fontWeight: cs.fontWeight || FALLBACK.fontWeight,
     faceBg: prop("--rsf-face-bg", FALLBACK.faceBg),
     faceColor: cs.color || prop("--rsf-face-color", FALLBACK.faceColor),
-    highlightBg: prop("--rsf-highlight-bg", FALLBACK.highlightBg),
     highlightColor: prop("--rsf-highlight-color", FALLBACK.highlightColor),
     border: prop("--rsf-border", FALLBACK.border),
     borderSubtle: prop("--rsf-border-subtle", FALLBACK.borderSubtle),
@@ -177,8 +174,10 @@ export function paintCard(
     ctx.fillStyle = theme.faceColor;
     ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
     ctx.textAlign = "center";
+    // "middle" leaves caps slightly above the seam; nudge down so the glyph's
+    // optical center lands on it, matching the DOM renderer's --rsf-glyph-shift.
     ctx.textBaseline = "middle";
-    ctx.fillText(char, w / 2, h / 2 - theme.fontPx * 0.067);
+    ctx.fillText(char, w / 2, h / 2 + theme.fontPx * 0.05);
   }
 
   // Seam shadow + seam line at the horizontal middle.

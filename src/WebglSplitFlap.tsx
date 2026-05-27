@@ -122,7 +122,7 @@ function WebglBoard(props: ImperativeRendererProps) {
     // Highlighted cells (e.g. delays) need their own yellow-themed glyph baked
     // into the atlas, keyed under a NUL prefix that can't collide with a glyph.
     const hasHighlight = rows.some((row) => row.highlightColumns.length > 0);
-    const highlightTheme = { ...theme, faceBg: theme.highlightBg, faceColor: theme.highlightColor };
+    const highlightTheme = { ...theme, faceColor: theme.highlightColor };
     const entries = chars.map((char) => ({ key: char, char, cardTheme: theme }));
     if (hasHighlight) {
       for (const char of chars) entries.push({ key: `\u0000${char}`, char, cardTheme: highlightTheme });
@@ -375,7 +375,6 @@ function WebglBoard(props: ImperativeRendererProps) {
       theme.fontPx,
       theme.faceBg,
       theme.faceColor,
-      theme.highlightBg,
       theme.highlightColor,
       theme.seam,
       theme.border,

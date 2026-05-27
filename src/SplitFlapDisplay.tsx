@@ -76,9 +76,10 @@ export type SplitFlapRowConfig = {
    */
   hiddenColumns?: number[];
   /**
-   * Column indices (0-based) painted with the highlight theme — yellow by
-   * default — to flag something like a delayed flight. Themeable via the
-   * `--rsf-highlight-bg` and `--rsf-highlight-color` CSS variables.
+   * Column indices (0-based) whose glyph is recolored — yellow by default — to
+   * flag something like a delayed flight. Only the text color changes (the face
+   * background is left as-is); themeable via the `--rsf-highlight-color` CSS
+   * variable.
    */
   highlightColumns?: number[];
   length?: number;

@@ -57,20 +57,20 @@ test("layoutBoard defaults undefined alignment to centered", () => {
   assert.equal(board.rows[1].cells[0].x, (board.width - 100) / 2);
 });
 
-test("layoutBoard renders hidden columns as 70%-width gaps that keep their slot", () => {
+test("layoutBoard renders hidden columns as narrowed gaps that keep their slot", () => {
   const row = { ...rowOf(3, "left"), hiddenColumns: [1] };
   const layout = layoutBoard([row], theme);
   const cells = layout.rows[0].cells;
   // 3 slots survive; the middle one is the narrowed hidden column.
   assert.equal(cells.length, 3);
   assert.equal(cells[1].hidden, true);
-  assert.equal(cells[1].w, 70); // 0.7 * 100
+  assert.equal(cells[1].w, 49); // 0.49 * 100
   assert.equal(cells[0].hidden, false);
   assert.equal(cells[2].hidden, false);
-  // col0 (100) + gap (10) + hidden (70) + gap (10) = 190 for the third column.
-  assert.equal(cells[2].x, 190);
-  // Row width: 100 + 70 + 100 + 2*10 gaps = 290.
-  assert.equal(layout.width, 290);
+  // col0 (100) + gap (10) + hidden (49) + gap (10) = 169 for the third column.
+  assert.equal(cells[2].x, 169);
+  // Row width: 100 + 49 + 100 + 2*10 gaps = 269.
+  assert.equal(layout.width, 269);
 });
 
 test("layoutBoard flags highlighted columns without changing their geometry", () => {

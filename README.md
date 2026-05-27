@@ -71,9 +71,10 @@ Use `textAlign="left"` or `textAlign="right"` to keep text flush to an edge, or 
 
 ## Hidden Columns
 
-`hiddenColumns` renders one or more columns as empty space (about 70% of a digit's
-width) instead of a flap card. A hidden column **still consumes a character** of
-the row's value, so the string positions stay aligned with the visible cells.
+`hiddenColumns` renders one or more columns as a narrow empty space (about half a
+digit's width) instead of a flap card. A hidden column **still consumes a
+character** of the row's value, so the string positions stay aligned with the
+visible cells.
 
 ```tsx
 <SplitFlapDisplay
@@ -86,13 +87,14 @@ into the hidden column and is not drawn. The row `length`/`digitCount` must
 include the hidden columns, and out-of-range indices are ignored. Set
 `hiddenColumns` per row in a row config, or at the top level to apply it to every
 row. The gap width follows the `--rsf-hidden-width` CSS variable (default
-`calc(var(--rsf-cell-width) * 0.7)`).
+`calc(var(--rsf-cell-width) * 0.49)`).
 
 ## Highlighted Columns
 
-`highlightColumns` recolors one or more columns — yellow by default — to flag
-something like a delayed flight. The chosen cells still flip and animate
-normally; only their color changes.
+`highlightColumns` recolors the **glyph** of one or more columns — yellow by
+default — to flag something like a delayed flight. The face background is left
+as-is (dark in dark mode, light in light mode); the cells still flip and animate
+normally, only the text color changes.
 
 ```tsx
 <SplitFlapDisplay
@@ -101,13 +103,12 @@ normally; only their color changes.
 ```
 
 Set `highlightColumns` per row in a row config, or at the top level to apply it
-to every row. The color comes from two CSS variables, so you can match any
-theme (or use it for an on-time green, a boarding color, etc.):
+to every row. The color comes from a CSS variable, so you can match any theme
+(or use it for an on-time green, a boarding color, etc.):
 
 ```css
 .my-board {
-  --rsf-highlight-bg: #f5c518;     /* default: amber/yellow */
-  --rsf-highlight-color: #191919;  /* default: dark text */
+  --rsf-highlight-color: #f5c518; /* default: yellow glyph */
 }
 ```
 
@@ -247,8 +248,8 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
   --rsf-row-gap: 0.6em;     /* vertical space between rows */
   --rsf-face-bg: #111;
   --rsf-face-color: #fff;
-  --rsf-highlight-bg: #f5c518;     /* color of highlightColumns cells */
-  --rsf-highlight-color: #191919;
+  --rsf-highlight-color: #f5c518;  /* glyph color of highlightColumns cells */
+  --rsf-glyph-shift: 0.01em;       /* vertical nudge to center the glyph on the seam */
   --rsf-border: rgb(255 255 255 / 0.16);
   --rsf-seam: #050505;
   --rsf-bottom-edge: #050505;
@@ -258,6 +259,10 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
 `--rsf-row-gap` controls the space between rows (default `0.18em`), and the
 canvas/WebGL renderers read it from the resolved styles too, so multi-row boards
 stay aligned across every renderer.
+
+`--rsf-glyph-shift` vertically nudges the glyph so its optical center sits on the
+flap seam. The default (`0.01em`) is calibrated to center capitals in both
+Chrome/Edge and Firefox; only change it for an unusual font.
 
 ## Renderers
 

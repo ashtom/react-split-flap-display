@@ -1,21 +1,24 @@
 .rsf-display {
   --rsf-cell-width: 1.067em;
   --rsf-cell-height: 1.333em;
-  --rsf-hidden-width: calc(var(--rsf-cell-width) * 0.7);
+  --rsf-hidden-width: calc(var(--rsf-cell-width) * 0.49);
   --rsf-gap: 0.25em;
   --rsf-row-gap: 0.18em;
   --rsf-radius: 0.25rem;
   --rsf-perspective: 4.8em;
   --rsf-face-bg: #f7f7f2;
   --rsf-face-color: #191919;
-  --rsf-highlight-bg: #f5c518;
-  --rsf-highlight-color: #191919;
+  --rsf-highlight-color: #f5c518;
   --rsf-border: rgb(0 0 0 / 0.22);
   --rsf-border-subtle: rgb(0 0 0 / 0.14);
   --rsf-seam: #d7d7d7;
   --rsf-seam-shadow: #b8b8b8;
   --rsf-bottom-edge: #bdbdbd;
   --rsf-flip-duration: 64ms;
+  /* Vertical nudge so a glyph's optical center sits on the seam. Calibrated to
+   * center caps in both Chrome/Edge and Firefox (their font metrics differ by
+   * ~0.02em); exposed as a variable so an unusual font can be re-tuned. */
+  --rsf-glyph-shift: 0.01em;
 
   display: inline-flex;
   flex-direction: column;
@@ -103,7 +106,7 @@
   display: block;
   height: var(--rsf-cell-height);
   line-height: var(--rsf-cell-height);
-  transform: translateY(-0.067em);
+  transform: translateY(var(--rsf-glyph-shift));
 }
 
 .rsf-icon {
@@ -132,10 +135,9 @@
   display: block;
 }
 
-/* Highlighted columns (e.g. a delayed flight) recolor their faces. Only the
- * background color is overridden so the bottom/next-half gradients survive. */
+/* Highlighted columns (e.g. a delayed flight) only recolor the glyph; the face
+ * background is left untouched (dark in dark mode, light in light mode). */
 .rsf-cell[data-rsf-highlight="true"] .rsf-face {
-  background-color: var(--rsf-highlight-bg);
   color: var(--rsf-highlight-color);
 }
 
@@ -179,7 +181,10 @@
 }
 
 .rsf-face-next-half > span:first-child {
-  transform: translateY(0);
+  /* Keep the same +0.067em delta the incoming half had relative to the other
+   * faces, so the in-flight fold geometry is unchanged — only the resting
+   * glyph position moves down with --rsf-glyph-shift. */
+  transform: translateY(calc(var(--rsf-glyph-shift) + 0.067em));
 }
 
 .rsf-face-bottom.rsf-cell-flipping-a {

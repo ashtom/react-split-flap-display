@@ -74,7 +74,7 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     let sprite = cache.get(key);
     if (!sprite) {
       const cardTheme = highlighted
-        ? { ...theme, faceBg: theme.highlightBg, faceColor: theme.highlightColor }
+        ? { ...theme, faceColor: theme.highlightColor }
         : theme;
       sprite = createCardSprite(char, cardTheme, iconImageRef.current, dprRef.current);
       cache.set(key, sprite);
@@ -172,7 +172,6 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
       theme.fontPx,
       theme.faceBg,
       theme.faceColor,
-      theme.highlightBg,
       theme.highlightColor,
       theme.seam,
       theme.border,
