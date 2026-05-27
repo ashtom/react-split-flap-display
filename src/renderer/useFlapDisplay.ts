@@ -179,14 +179,17 @@ export function useFlapDisplay(
     const tick = (now: number) => {
       const elapsed = now - start;
       elapsedRef.current = Math.min(elapsed, completion);
-      // Clack once per frame in which one or more flaps came due (the engine
-      // caps the rate, so this stays cheap and pleasant on dense boards).
-      let flipped = false;
+      // One flap per flip that came due this frame, so the riffle thickens with
+      // the cascade; the engine's slot scheduler fans them out and caps density.
+      let fired = 0;
       while (soundCursor < tickTimes.length && tickTimes[soundCursor]! <= elapsed) {
         soundCursor++;
-        flipped = true;
+        fired++;
       }
-      if (flipped && soundRef.current) playFlapClack();
+      if (soundRef.current && fired > 0) {
+        const n = Math.min(fired, 8);
+        for (let i = 0; i < n; i++) playFlapClack();
+      }
       if (elapsed >= completion) {
         rafRef.current = null;
         drawRef.current({ cells, elapsedMs: completion }, false);

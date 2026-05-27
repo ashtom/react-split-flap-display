@@ -552,8 +552,11 @@ function SplitFlapRow({
             writeFaces(tick.refs, tick.fromChar, tick.toChar);
             triggerFlap(tick.refs, tick.animationMs);
           }
-          // One clack per batched frame; the engine caps the rate.
-          if (sound && batch.ticks.length > 0) playFlapClack();
+          // One flap per tick in the batch; the engine fans them into a riffle.
+          if (sound) {
+            const flaps = Math.min(batch.ticks.length, 8);
+            for (let i = 0; i < flaps; i++) playFlapClack();
+          }
           for (const settle of batch.settles) {
             settleCell(settle.refs, settle.char);
           }
