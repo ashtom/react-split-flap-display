@@ -170,7 +170,6 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     const sig = [
       dpr,
       theme.fontPx,
-      theme.glyphShiftPx,
       theme.faceBg,
       theme.faceColor,
       theme.highlightColor,
