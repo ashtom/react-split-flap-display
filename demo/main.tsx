@@ -1,6 +1,11 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { SplitFlapDisplay, type SplitFlapRowConfig, type SplitFlapTextAlign } from "../src";
+import {
+  SplitFlapDisplay,
+  type SplitFlapRenderer,
+  type SplitFlapRowConfig,
+  type SplitFlapTextAlign,
+} from "../src";
 import "../src/styles.css";
 import "./styles.css";
 
@@ -86,6 +91,7 @@ function Demo() {
   const [textAlign, setTextAlign] = useState<DemoTextAlign>("center");
   const [message, setMessage] = useState("TURN PODCASTS INTO A SEARCHABLE LIBRARY");
   const [durationMs, setDurationMs] = useState(700);
+  const [renderer, setRenderer] = useState<SplitFlapRenderer>("dom");
   const [iconEnabled, setIconEnabled] = useState(true);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
@@ -154,9 +160,10 @@ function Demo() {
     if (isMobileViewport()) setSettingsVisible(false);
   };
 
+  const rendererLabel = renderer === "dom-batched" ? "DOM batched" : "DOM";
   const displaySummary = mode === "number"
-    ? `${digitCount} digits`
-    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned`;
+    ? `${digitCount} digits · ${rendererLabel}`
+    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned · ${rendererLabel}`;
 
   return (
     <main className="app-shell" data-theme={theme}>
@@ -342,6 +349,27 @@ function Demo() {
               />
               <output>{durationMs}ms</output>
             </label>
+            <div className="field renderer-field">
+              <span>Renderer</span>
+              <div className="segmented-control">
+                <button
+                  aria-pressed={renderer === "dom"}
+                  className={renderer === "dom" ? "is-active" : ""}
+                  type="button"
+                  onClick={() => setRenderer("dom")}
+                >
+                  DOM
+                </button>
+                <button
+                  aria-pressed={renderer === "dom-batched"}
+                  className={renderer === "dom-batched" ? "is-active" : ""}
+                  type="button"
+                  onClick={() => setRenderer("dom-batched")}
+                >
+                  DOM batched
+                </button>
+              </div>
+            </div>
             <label className="check-field">
               <input checked={iconEnabled} type="checkbox" onChange={(event) => setIconEnabled(event.currentTarget.checked)} />
               <span>Add Marvin to animation</span>
@@ -398,6 +426,7 @@ function Demo() {
                 rowIndex: mode === "number" ? undefined : resolvedIconRow,
               }
               : null}
+            renderer={renderer}
             rows={mode === "text" ? rows : undefined}
             startWhenVisible={false}
             style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}

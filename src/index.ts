@@ -4,6 +4,7 @@ export {
   SplitFlapDisplay,
   type SplitFlapDisplayProps,
   type SplitFlapIconPlacement,
+  type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTiming,
 } from "./SplitFlapDisplay";

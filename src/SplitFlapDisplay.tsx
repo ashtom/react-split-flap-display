@@ -34,6 +34,17 @@ export type SplitFlapTiming = {
   iconPauseMs: number;
 };
 
+/**
+ * Selects how a board is rendered and animated. Both current renderers draw the
+ * same DOM/CSS flip faces and differ only in how per-cell ticks are scheduled;
+ * see `docs/renderer_plan.md` for the roadmap (`dom-fold`, `canvas`, `webgl`).
+ *
+ * - `dom`: schedules each cell tick independently. The original path.
+ * - `dom-batched`: groups every cell tick that is due in the same frame into a
+ *   single batched write. Cheaper scripting churn on dense boards.
+ */
+export type SplitFlapRenderer = "dom" | "dom-batched";
+
 export type SplitFlapIconPlacement = {
   rowIndex?: number;
   cellIndex: number;
@@ -67,6 +78,7 @@ export type SplitFlapDisplayProps = {
   iconPlacement?: SplitFlapIconPlacement | null;
   onAnimationComplete?: () => void;
   padChar?: string;
+  renderer?: SplitFlapRenderer;
   rollEvenWhenSettled?: boolean;
   rowClassName?: string;
   startWhenVisible?: boolean;
@@ -140,7 +152,6 @@ const AUTO_ROW_STAGGER_MAX_CELL_THRESHOLD = 216;
 const AUTO_ROW_STAGGER_MIN_ROWS = 6;
 const AUTO_ROW_STAGGER_MIN_MS = 48;
 const AUTO_ROW_STAGGER_MAX_MS = 180;
-const ROW_TIMELINE_CELL_THRESHOLD = 216;
 const DENSE_ICON_SEQUENCE_TICK_MS = 140;
 const DENSE_ICON_SEQUENCE_TICKS = 3;
 
@@ -276,10 +287,6 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
     cells[index] = entry;
   }
   return entry;
-}
-
-function totalCellCount(rows: NormalizedRow[]) {
-  return rows.reduce((sum, row) => sum + row.digitCount, 0);
 }
 
 function writeFaceText(textNode: HTMLSpanElement | null, faceNode: HTMLSpanElement | null, char: string) {
@@ -737,6 +744,7 @@ export function SplitFlapDisplay({
   iconPlacement = null,
   onAnimationComplete,
   padChar = DEFAULT_PAD_CHAR,
+  renderer = "dom",
   rollEvenWhenSettled = false,
   rowClassName,
   rows,
@@ -761,7 +769,7 @@ export function SplitFlapDisplay({
   }, [normalizedRows, timing]);
   const completeRowsRef = useRef(new Set<number>());
   const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");
-  const denseRowTimeline = totalCellCount(normalizedRows) >= ROW_TIMELINE_CELL_THRESHOLD;
+  const denseRowTimeline = renderer === "dom-batched";
 
   useEffect(() => {
     completeRowsRef.current = new Set();
