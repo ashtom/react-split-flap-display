@@ -385,13 +385,13 @@ output {
 
 .flight-wall {
   flex: none;
-  --rff-face-bg: var(--display-face-bg);
-  --rff-face-color: var(--display-face-color);
-  --rff-border: var(--display-border);
-  --rff-border-subtle: var(--display-border-subtle);
-  --rff-bottom-edge: var(--display-bottom-edge);
-  --rff-seam: var(--display-seam);
-  --rff-seam-shadow: var(--display-seam-shadow);
+  --rsf-face-bg: var(--display-face-bg);
+  --rsf-face-color: var(--display-face-color);
+  --rsf-border: var(--display-border);
+  --rsf-border-subtle: var(--display-border-subtle);
+  --rsf-bottom-edge: var(--display-bottom-edge);
+  --rsf-seam: var(--display-seam);
+  --rsf-seam-shadow: var(--display-seam-shadow);
 }
 
 .flight-wall-number {
@@ -527,6 +527,6 @@ output {
 
   .flight-wall-text {
     font-size: 1.18rem;
-    --rff-gap: 0.08em;
+    --rsf-gap: 0.08em;
   }
 }

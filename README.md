@@ -1,4 +1,4 @@
-# React Flip Flap
+# React Split-Flap
 
 Configurable split-flap display components for React.
 
@@ -16,20 +16,20 @@ The package is a standalone extraction of a production split-flap animation patt
 ## Install
 
 ```sh
-pnpm add react-flip-flap
+pnpm add react-split-flap
 ```
 
 For local use before publishing:
 
 ```sh
-pnpm add ../react-flip-flap
+pnpm add ../react-split-flap
 ```
 
 Import the component and styles:
 
 ```tsx
-import { SplitFlapDisplay } from "react-flip-flap";
-import "react-flip-flap/styles.css";
+import { SplitFlapDisplay } from "react-split-flap";
+import "react-split-flap/styles.css";
 ```
 
 ## Number Display
@@ -116,14 +116,14 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
 ```css
 .my-wall {
   font-size: 4rem;
-  --rff-cell-width: 1.067em;
-  --rff-cell-height: 1.333em;
-  --rff-gap: 0.25em;
-  --rff-face-bg: #111;
-  --rff-face-color: #fff;
-  --rff-border: rgb(255 255 255 / 0.16);
-  --rff-seam: #050505;
-  --rff-bottom-edge: #050505;
+  --rsf-cell-width: 1.067em;
+  --rsf-cell-height: 1.333em;
+  --rsf-gap: 0.25em;
+  --rsf-face-bg: #111;
+  --rsf-face-color: #fff;
+  --rsf-border: rgb(255 255 255 / 0.16);
+  --rsf-seam: #050505;
+  --rsf-bottom-edge: #050505;
 }
 ```
 

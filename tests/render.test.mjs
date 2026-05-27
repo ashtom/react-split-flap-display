@@ -13,11 +13,11 @@ const countMatches = (html, pattern) => (html.match(pattern) || []).length;
 for (const renderer of ["dom", "dom-batched", "dom-fold"]) {
   test(`${renderer}: renders DOM faces, renderer attribute, and one cell per character`, () => {
     const html = render({ renderer, rows: ["AB", "CD"], animate: false, startWhenVisible: false });
-    assert.match(html, new RegExp(`data-rff-renderer="${renderer}"`));
+    assert.match(html, new RegExp(`data-rsf-renderer="${renderer}"`));
     assert.match(html, /role="img"/);
-    assert.equal(countMatches(html, /class="rff-cell"/g), 4, "2 rows x 2 cells");
+    assert.equal(countMatches(html, /class="rsf-cell"/g), 4, "2 rows x 2 cells");
     // Each cell renders the four flip faces.
-    assert.equal(countMatches(html, /rff-face-next-half/g), 4);
+    assert.equal(countMatches(html, /rsf-face-next-half/g), 4);
   });
 }
 
@@ -59,7 +59,7 @@ test("text alignment is reflected per row on the DOM renderer", () => {
     animate: false,
     startWhenVisible: false,
   });
-  assert.match(html, /data-rff-text-align="right"/);
+  assert.match(html, /data-rsf-text-align="right"/);
 });
 
 test("number formatting + digitCount pads the accessible label", () => {
@@ -67,9 +67,9 @@ test("number formatting + digitCount pads the accessible label", () => {
   assert.match(html, /aria-label="0042"/);
 });
 
-test("custom className is preserved alongside rff-display", () => {
+test("custom className is preserved alongside rsf-display", () => {
   for (const renderer of ["dom", "canvas", "webgl"]) {
     const html = render({ renderer, value: "A", className: "flight-wall", animate: false, startWhenVisible: false });
-    assert.match(html, /class="rff-display flight-wall"/);
+    assert.match(html, /class="rsf-display flight-wall"/);
   }
 });

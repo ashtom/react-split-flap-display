@@ -170,8 +170,8 @@ export function planCellTimeline({
 }
 
 export type CellVisual =
-  | { flipping: false; char: string }
-  | { flipping: true; fromChar: string; toChar: string; progress: number };
+  | { flapping: false; char: string }
+  | { flapping: true; fromChar: string; toChar: string; progress: number };
 
 /**
  * Returns what a cell should show at `elapsedMs` (ms since animation start).
@@ -181,11 +181,11 @@ export type CellVisual =
 export function sampleCell(timeline: CellTimeline, elapsedMs: number): CellVisual {
   const { ticks } = timeline;
   if (ticks.length === 0 || elapsedMs >= timeline.settleMs) {
-    return { flipping: false, char: timeline.finalChar };
+    return { flapping: false, char: timeline.finalChar };
   }
   const first = ticks[0]!;
   if (elapsedMs < first.dueMs) {
-    return { flipping: false, char: timeline.initialChar };
+    return { flapping: false, char: timeline.initialChar };
   }
 
   let active = first;
@@ -197,12 +197,12 @@ export function sampleCell(timeline: CellTimeline, elapsedMs: number): CellVisua
     }
   }
 
-  const flipEnd = active.dueMs + active.animationMs;
-  if (elapsedMs < flipEnd) {
+  const flapEnd = active.dueMs + active.animationMs;
+  if (elapsedMs < flapEnd) {
     const progress = active.animationMs > 0
       ? Math.min(1, Math.max(0, (elapsedMs - active.dueMs) / active.animationMs))
       : 1;
-    return { flipping: true, fromChar: active.fromChar, toChar: active.toChar, progress };
+    return { flapping: true, fromChar: active.fromChar, toChar: active.toChar, progress };
   }
-  return { flipping: false, char: active.toChar };
+  return { flapping: false, char: active.toChar };
 }

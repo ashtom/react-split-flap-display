@@ -13,10 +13,10 @@ Captured on the `optimize-large-display-animation` branch against the built demo
 
 Trace files are stored outside the repo:
 
-- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-off-12x24.json`
-- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-on-same-text-12x24.json`
-- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-off-12x24-frames.json`
-- `/tmp/react-flip-flap-targeted-profiles/targeted-icon-on-same-text-12x24-frames.json`
+- `/tmp/react-split-flap-targeted-profiles/targeted-icon-off-12x24.json`
+- `/tmp/react-split-flap-targeted-profiles/targeted-icon-on-same-text-12x24.json`
+- `/tmp/react-split-flap-targeted-profiles/targeted-icon-off-12x24-frames.json`
+- `/tmp/react-split-flap-targeted-profiles/targeted-icon-on-same-text-12x24-frames.json`
 
 ## Frame Buckets
 

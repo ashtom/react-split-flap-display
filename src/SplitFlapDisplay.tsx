@@ -97,7 +97,7 @@ export type SplitFlapDisplayProps = {
 };
 
 type CellRefs = {
-  flipVariant: boolean;
+  flapVariant: boolean;
   topText: HTMLSpanElement | null;
   bottomText: HTMLSpanElement | null;
   nextFullText: HTMLSpanElement | null;
@@ -243,7 +243,7 @@ function getCellRefs(cells: CellRefs[], index: number): CellRefs {
   let entry = cells[index];
   if (!entry) {
     entry = {
-      flipVariant: false,
+      flapVariant: false,
       topText: null,
       bottomText: null,
       nextFullText: null,
@@ -263,9 +263,9 @@ function writeFaceText(textNode: HTMLSpanElement | null, faceNode: HTMLSpanEleme
   if (textNode) textNode.textContent = isIcon ? "" : char;
   if (!faceNode) return;
   if (isIcon) {
-    faceNode.setAttribute("data-rff-icon", "true");
+    faceNode.setAttribute("data-rsf-icon", "true");
   } else {
-    faceNode.removeAttribute("data-rff-icon");
+    faceNode.removeAttribute("data-rsf-icon");
   }
 }
 
@@ -276,16 +276,16 @@ function writeFaces(refs: CellRefs, fromChar: string, toChar: string) {
   writeFaceText(refs.nextHalfText, refs.nextHalfFace, toChar);
 }
 
-function triggerFlip(refs: CellRefs, animationMs: number) {
+function triggerFlap(refs: CellRefs, animationMs: number) {
   const { bottomFace, nextHalfFace } = refs;
   if (!bottomFace || !nextHalfFace) return;
   const duration = `${animationMs}ms`;
-  const currentClass = refs.flipVariant ? "rff-cell-flipping-b" : "rff-cell-flipping-a";
-  const previousClass = refs.flipVariant ? "rff-cell-flipping-a" : "rff-cell-flipping-b";
-  refs.flipVariant = !refs.flipVariant;
+  const currentClass = refs.flapVariant ? "rsf-cell-flipping-b" : "rsf-cell-flipping-a";
+  const previousClass = refs.flapVariant ? "rsf-cell-flipping-a" : "rsf-cell-flipping-b";
+  refs.flapVariant = !refs.flapVariant;
 
-  bottomFace.style.setProperty("--rff-flip-duration", duration);
-  nextHalfFace.style.setProperty("--rff-flip-duration", duration);
+  bottomFace.style.setProperty("--rsf-flip-duration", duration);
+  nextHalfFace.style.setProperty("--rsf-flip-duration", duration);
   bottomFace.classList.remove(previousClass);
   nextHalfFace.classList.remove(previousClass);
   bottomFace.classList.add(currentClass);
@@ -294,8 +294,8 @@ function triggerFlip(refs: CellRefs, animationMs: number) {
 
 function settleCell(refs: CellRefs, char: string) {
   writeFaces(refs, char, char);
-  refs.bottomFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
-  refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
+  refs.bottomFace?.classList.remove("rsf-cell-flipping-a", "rsf-cell-flipping-b");
+  refs.nextHalfFace?.classList.remove("rsf-cell-flipping-a", "rsf-cell-flipping-b");
 }
 
 function SplitFlapRow({
@@ -467,7 +467,7 @@ function SplitFlapRow({
           if (animationRunRef.current !== runId) return;
           for (const tick of batch.ticks) {
             writeFaces(tick.refs, tick.fromChar, tick.toChar);
-            triggerFlip(tick.refs, tick.animationMs);
+            triggerFlap(tick.refs, tick.animationMs);
           }
           for (const settle of batch.settles) {
             settleCell(settle.refs, settle.char);
@@ -518,7 +518,7 @@ function SplitFlapRow({
         const cancelTask = scheduleAnimationTask(scheduledAt, () => {
           if (animationRunRef.current !== runId) return;
           writeFaces(refs, fromChar, toChar);
-          triggerFlip(refs, tick.animationMs);
+          triggerFlap(refs, tick.animationMs);
         });
         cancelTasks.push(cancelTask);
         scheduledAt += tick.gapMs;
@@ -568,29 +568,29 @@ function SplitFlapRow({
   return (
     <div
       ref={rootRef}
-      className={["rff-row", rowClassName, row.className].filter(Boolean).join(" ")}
-      data-rff-row={rowIndex}
-      data-rff-text-align={row.textAlign}
+      className={["rsf-row", rowClassName, row.className].filter(Boolean).join(" ")}
+      data-rsf-row={rowIndex}
+      data-rsf-text-align={row.textAlign}
     >
       {Array.from({ length: row.digitCount }, (_, index) => {
         const showIcon = Boolean(icon && index === iconCellIndex);
         return (
-          <span aria-hidden="true" className="rff-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
-            <span className="rff-face rff-face-top" ref={(node) => { cellAt(index).topFace = node; }}>
+          <span aria-hidden="true" className="rsf-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
+            <span className="rsf-face rsf-face-top" ref={(node) => { cellAt(index).topFace = node; }}>
               <span ref={(node) => { cellAt(index).topText = node; }} />
-              {showIcon ? <span className="rff-icon">{icon}</span> : null}
+              {showIcon ? <span className="rsf-icon">{icon}</span> : null}
             </span>
-            <span className="rff-face rff-face-bottom" ref={(node) => { cellAt(index).bottomFace = node; }}>
+            <span className="rsf-face rsf-face-bottom" ref={(node) => { cellAt(index).bottomFace = node; }}>
               <span ref={(node) => { cellAt(index).bottomText = node; }} />
-              {showIcon ? <span className="rff-icon">{icon}</span> : null}
+              {showIcon ? <span className="rsf-icon">{icon}</span> : null}
             </span>
-            <span className="rff-face rff-face-next-full" ref={(node) => { cellAt(index).nextFullFace = node; }}>
+            <span className="rsf-face rsf-face-next-full" ref={(node) => { cellAt(index).nextFullFace = node; }}>
               <span ref={(node) => { cellAt(index).nextFullText = node; }} />
-              {showIcon ? <span className="rff-icon">{icon}</span> : null}
+              {showIcon ? <span className="rsf-icon">{icon}</span> : null}
             </span>
-            <span className="rff-face rff-face-next-half" ref={(node) => { cellAt(index).nextHalfFace = node; }}>
+            <span className="rsf-face rsf-face-next-half" ref={(node) => { cellAt(index).nextHalfFace = node; }}>
               <span ref={(node) => { cellAt(index).nextHalfText = node; }} />
-              {showIcon ? <span className="rff-icon">{icon}</span> : null}
+              {showIcon ? <span className="rsf-icon">{icon}</span> : null}
             </span>
           </span>
         );
@@ -672,8 +672,8 @@ export function SplitFlapDisplay({
   return (
     <div
       aria-label={label}
-      className={["rff-display", className].filter(Boolean).join(" ")}
-      data-rff-renderer={renderer}
+      className={["rsf-display", className].filter(Boolean).join(" ")}
+      data-rsf-renderer={renderer}
       role="img"
       style={style}
     >

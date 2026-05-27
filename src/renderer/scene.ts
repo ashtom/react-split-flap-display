@@ -71,17 +71,17 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
     fontPx,
     fontFamily: cs.fontFamily || FALLBACK.fontFamily,
     fontWeight: cs.fontWeight || FALLBACK.fontWeight,
-    faceBg: prop("--rff-face-bg", FALLBACK.faceBg),
-    faceColor: cs.color || prop("--rff-face-color", FALLBACK.faceColor),
-    border: prop("--rff-border", FALLBACK.border),
-    borderSubtle: prop("--rff-border-subtle", FALLBACK.borderSubtle),
-    seam: prop("--rff-seam", FALLBACK.seam),
-    seamShadow: prop("--rff-seam-shadow", FALLBACK.seamShadow),
-    bottomEdge: prop("--rff-bottom-edge", FALLBACK.bottomEdge),
-    radiusPx: parseLength(prop("--rff-radius", ""), fontPx, rootPx, FALLBACK.radiusRem * rootPx),
-    cellWidthPx: parseLength(prop("--rff-cell-width", ""), fontPx, rootPx, FALLBACK.cellWidthEm * fontPx),
-    cellHeightPx: parseLength(prop("--rff-cell-height", ""), fontPx, rootPx, FALLBACK.cellHeightEm * fontPx),
-    colGapPx: parseLength(prop("--rff-gap", ""), fontPx, rootPx, FALLBACK.colGapEm * fontPx),
+    faceBg: prop("--rsf-face-bg", FALLBACK.faceBg),
+    faceColor: cs.color || prop("--rsf-face-color", FALLBACK.faceColor),
+    border: prop("--rsf-border", FALLBACK.border),
+    borderSubtle: prop("--rsf-border-subtle", FALLBACK.borderSubtle),
+    seam: prop("--rsf-seam", FALLBACK.seam),
+    seamShadow: prop("--rsf-seam-shadow", FALLBACK.seamShadow),
+    bottomEdge: prop("--rsf-bottom-edge", FALLBACK.bottomEdge),
+    radiusPx: parseLength(prop("--rsf-radius", ""), fontPx, rootPx, FALLBACK.radiusRem * rootPx),
+    cellWidthPx: parseLength(prop("--rsf-cell-width", ""), fontPx, rootPx, FALLBACK.cellWidthEm * fontPx),
+    cellHeightPx: parseLength(prop("--rsf-cell-height", ""), fontPx, rootPx, FALLBACK.cellHeightEm * fontPx),
+    colGapPx: parseLength(prop("--rsf-gap", ""), fontPx, rootPx, FALLBACK.colGapEm * fontPx),
     rowGapPx: Number.isFinite(rowGapComputed) ? rowGapComputed : FALLBACK.rowGapEm * fontPx,
   };
 }
@@ -248,7 +248,7 @@ export function drawCellVisual(
   visual: CellVisual,
   getSprite: (char: string) => SpriteCanvas,
 ) {
-  if (!visual.flipping) {
+  if (!visual.flapping) {
     drawPiece(ctx, rect, getSprite(visual.char), { source: "char", portion: "full", scaleY: 1, pivot: "top" });
     return;
   }
@@ -261,7 +261,7 @@ export function drawCellVisual(
 
 /** Visual signature used by the canvas renderer to skip unchanged cells. */
 export function visualSignature(visual: CellVisual): string {
-  return visual.flipping
+  return visual.flapping
     ? `f|${visual.fromChar}|${visual.toChar}|${visual.progress.toFixed(3)}`
     : `s|${visual.char}`;
 }

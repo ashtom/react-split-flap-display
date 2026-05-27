@@ -17,7 +17,7 @@ export type BoardFrame = {
   elapsedMs: number;
 };
 
-export type FlipBoardOptions = {
+export type FlapDisplayOptions = {
   rows: NormalizedRow[];
   timing: SplitFlapTiming;
   animate: boolean;
@@ -43,8 +43,8 @@ function blanks(row: NormalizedRow): string {
  * `draw(frame, fullRedraw)`; the backend decides how to paint. A returned
  * `redraw()` lets the backend repaint the current state after a resize.
  */
-export function useFlipBoard(
-  options: FlipBoardOptions,
+export function useFlapDisplay(
+  options: FlapDisplayOptions,
   draw: (frame: BoardFrame, fullRedraw: boolean) => void,
 ): { redraw: (fullRedraw?: boolean) => void } {
   const {

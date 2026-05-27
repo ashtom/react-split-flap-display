@@ -16,7 +16,7 @@ Scripting, style, and layout are comparatively small.
 
 Every optimization shipped so far (shared rAF scheduler, removed forced reflow,
 row staggering, batched dense timeline) attacks the *scripting* axis. That was
-never the wall. The wall is the **layer model**: each `.rff-face` is a
+never the wall. The wall is the **layer model**: each `.rsf-face` is a
 3D-transformed element inside a per-cell `preserve-3d` + `perspective` context
 with `backface-visibility: hidden`. During a flip those faces are promoted to
 individual compositor layers, and at 288 cells the browser is managing and
@@ -139,7 +139,7 @@ staggering — is identical across renderers.
 ### Implementation notes
 
 - **Shared scene** (`src/renderer/scene.ts`): theme resolver (reads the same
-  `--rff-*` CSS variables, font, and colors the DOM renderer uses, so theming is
+  `--rsf-*` CSS variables, font, and colors the DOM renderer uses, so theming is
   honored), board layout (cell rects, alignment, row gaps), the `paintCard`
   sprite painter (background, border, seam, glyph, or rasterized icon), and the
   `foldPieces` geometry shared by canvas and webgl so their flips match.
@@ -147,7 +147,7 @@ staggering — is identical across renderers.
   is serialized with the resolved color inlined (so `currentColor` resolves),
   rasterized to an `<img>`, and baked into each card sprite / atlas cell. Non-SVG
   icons are skipped by the imperative renderers.
-- **Shared controller** (`src/renderer/useFlipBoard.ts`): plans every cell,
+- **Shared controller** (`src/renderer/useFlapDisplay.ts`): plans every cell,
   tracks previous settled values for replay, runs one rAF loop, honors
   `startWhenVisible`, and fires `onAnimationComplete`.
 - **Accessibility** is unchanged: the wrapper keeps `role="img"` + `aria-label`;
