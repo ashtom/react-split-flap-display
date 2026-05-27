@@ -27,7 +27,15 @@ export {
   foldPieces,
   layoutBoard,
 } from "./renderer/scene";
-export { type FlapSoundOptions, playFlapClack, primeFlapSound } from "./sound";
+export {
+  DEFAULT_FLAP_SOUND_PARAMS,
+  type FlapSoundOptions,
+  type FlapSoundParams,
+  getFlapSoundParams,
+  playFlapClack,
+  primeFlapSound,
+  setFlapSoundParams,
+} from "./sound";
 export {
   DEFAULT_ALPHABET,
   DEFAULT_PAD_CHAR,

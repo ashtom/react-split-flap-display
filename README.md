@@ -172,6 +172,12 @@ clatters pleasantly rather than roaring, on every renderer.
 <SplitFlapDisplay value={1234} digitCount={4} sound />
 ```
 
+Every audible character of the flip — levels, frequencies, density, stereo
+spread, reverb, the housing resonance and rattles — is a field of
+`FlapSoundParams`, tunable live via `setFlapSoundParams(partial)` (defaults in
+`DEFAULT_FLAP_SOUND_PARAMS`). The demo wires a slider to each one under its
+**Sound** settings panel.
+
 Browsers only allow audio to start after a user interaction. If you toggle sound
 from a control, call `primeFlapSound()` inside that click handler to unlock the
 audio context up front:

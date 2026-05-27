@@ -1,11 +1,14 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  DEFAULT_FLAP_SOUND_PARAMS,
+  type FlapSoundParams,
   SplitFlapDisplay,
   type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTextAlign,
   primeFlapSound,
+  setFlapSoundParams,
 } from "../src";
 import "../src/styles.css";
 import "./styles.css";
@@ -152,6 +155,7 @@ function Demo() {
   const [durationMs, setDurationMs] = useState(700);
   const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
   const [playSound, setPlaySound] = useState(false);
+  const [soundParams, setSoundParams] = useState<FlapSoundParams>(() => ({ ...DEFAULT_FLAP_SOUND_PARAMS }));
   const [iconEnabled, setIconEnabled] = useState(initialIconEnabled);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
@@ -244,6 +248,40 @@ function Demo() {
     </fieldset>
   );
 
+  const updateSoundParam = (key: keyof FlapSoundParams, value: number) => {
+    setSoundParams((prev) => ({ ...prev, [key]: value }));
+    setFlapSoundParams({ [key]: value } as Partial<FlapSoundParams>);
+  };
+  const resetSoundParams = () => {
+    setSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
+    setFlapSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
+  };
+  const soundField = (
+    label: string,
+    key: keyof FlapSoundParams,
+    min: number,
+    max: number,
+    step: number,
+  ) => {
+    const value = soundParams[key];
+    const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
+    return (
+      <label className="field range-field" key={key}>
+        <span>{label}</span>
+        <input
+          disabled={!playSound}
+          max={max}
+          min={min}
+          step={step}
+          type="range"
+          value={value}
+          onChange={(event) => updateSoundParam(key, Number(event.currentTarget.value))}
+        />
+        <output>{text}</output>
+      </label>
+    );
+  };
+
   return (
     <main className="app-shell" data-theme={theme}>
       <header className="app-header">
@@ -269,19 +307,6 @@ function Demo() {
 
       <section aria-label="Renderer" className="renderer-band">
         {rendererField}
-        <label className="check-field sound-toggle">
-          <input
-            checked={playSound}
-            type="checkbox"
-            onChange={(event) => {
-              const next = event.currentTarget.checked;
-              // Unlock audio within this click so clacks can play later.
-              if (next) primeFlapSound();
-              setPlaySound(next);
-            }}
-          />
-          Play sound
-        </label>
       </section>
 
       <section aria-label="Settings" className="settings-band" hidden={!settingsVisible} id="settings-panel">
@@ -480,6 +505,69 @@ function Demo() {
               </label>
             </fieldset>
           ) : null}
+
+          <fieldset className="control-group sound-control">
+            <legend>Sound</legend>
+            <div className="sound-header">
+              <label className="check-field">
+                <input
+                  checked={playSound}
+                  type="checkbox"
+                  onChange={(event) => {
+                    const next = event.currentTarget.checked;
+                    // Unlock audio within this click so flaps can play later.
+                    if (next) primeFlapSound();
+                    setPlaySound(next);
+                  }}
+                />
+                <span>Play sound</span>
+              </label>
+              <button
+                className="command-button secondary-command"
+                disabled={!playSound}
+                type="button"
+                onClick={resetSoundParams}
+              >
+                Reset
+              </button>
+            </div>
+            <div className="sound-params" data-disabled={!playSound}>
+              <div className="sound-group">
+                <h4>Mix</h4>
+                {soundField("Volume", "volume", 0, 3, 0.05)}
+                {soundField("Density", "densityHz", 20, 160, 1)}
+                {soundField("Spread", "panSpread", 0, 0.5, 0.01)}
+                {soundField("Reverb", "reverb", 0, 0.4, 0.01)}
+                {soundField("Low-pass", "lowpassHz", 3000, 16000, 100)}
+                {soundField("High-pass", "highpassHz", 40, 600, 10)}
+              </div>
+              <div className="sound-group">
+                <h4>Tick</h4>
+                {soundField("Level", "tickGain", 0, 0.3, 0.005)}
+                {soundField("Freq", "tickHz", 1500, 6000, 50)}
+              </div>
+              <div className="sound-group">
+                <h4>Slap</h4>
+                {soundField("Body Hz", "bodyHz", 400, 2500, 10)}
+                {soundField("Body lvl", "bodyGain", 0, 0.6, 0.01)}
+                {soundField("Edge Hz", "edgeHz", 1500, 6000, 50)}
+                {soundField("Edge lvl", "edgeGain", 0, 0.5, 0.01)}
+                {soundField("Crisp lvl", "crispGain", 0, 0.4, 0.005)}
+                {soundField("Crisp %", "crispChance", 0, 1, 0.05)}
+              </div>
+              <div className="sound-group">
+                <h4>Housing</h4>
+                {soundField("Freq", "housingHz", 80, 400, 5)}
+                {soundField("Level", "housingGain", 0, 0.3, 0.005)}
+                {soundField("Chance", "housingChance", 0, 1, 0.05)}
+              </div>
+              <div className="sound-group">
+                <h4>Rattle</h4>
+                {soundField("Level", "rattleGain", 0, 0.4, 0.005)}
+                {soundField("Chance", "rattleChance", 0, 1, 0.05)}
+              </div>
+            </div>
+          </fieldset>
         </div>
       </section>
 
