@@ -193,13 +193,17 @@ legend {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.renderer-segmented {
-  display: flex;
-  flex-wrap: wrap;
+.renderer-band {
+  max-width: 78rem;
+  margin: 1.5rem auto 0;
 }
 
-.renderer-segmented button {
-  flex: 1 1 28%;
+.renderer-control {
+  margin: 0;
+}
+
+.renderer-segmented {
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
 }
 
 .segmented-control button,
@@ -237,6 +241,12 @@ legend {
   border-color: transparent;
   background: var(--command-hover-bg);
   color: var(--accent-contrast);
+}
+
+.secondary-command:hover {
+  border-color: var(--border);
+  background: var(--surface-strong);
+  color: var(--text);
 }
 
 .field {
@@ -439,6 +449,7 @@ output {
     line-height: 1.15;
   }
 
+  .renderer-band,
   .settings-band,
   .display-band {
     margin-top: 1rem;

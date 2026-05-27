@@ -224,8 +224,8 @@ function Demo() {
     : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned · ${rendererLabel}`;
 
   const rendererField = (
-    <div className="field renderer-field">
-      <span>Renderer</span>
+    <fieldset className="control-group renderer-control">
+      <legend>Renderer</legend>
       <div className="segmented-control renderer-segmented">
         {RENDERERS.map((option) => (
           <button
@@ -239,7 +239,7 @@ function Demo() {
           </button>
         ))}
       </div>
-    </div>
+    </fieldset>
   );
 
   return (
@@ -264,6 +264,10 @@ function Demo() {
           </button>
         </div>
       </header>
+
+      <section aria-label="Renderer" className="renderer-band">
+        {rendererField}
+      </section>
 
       <section aria-label="Settings" className="settings-band" hidden={!settingsVisible} id="settings-panel">
         <div className="settings-grid">
@@ -327,7 +331,6 @@ function Demo() {
                   }}
                 />
               </label>
-              {rendererField}
             </fieldset>
           ) : (
             <fieldset className="control-group content-control">
@@ -364,7 +367,6 @@ function Demo() {
                   </button>
                 </div>
               </div>
-              {rendererField}
             </fieldset>
           )}
 
