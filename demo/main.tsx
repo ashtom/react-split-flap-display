@@ -19,9 +19,9 @@ const CELL_GAP_EM = 0.25;
 const MAX_NUMBER_FONT_SIZE = 80;
 const MAX_TEXT_FONT_SIZE = 42.4;
 
+// `dom-batched` stays available on the component; it is just hidden from the demo.
 const RENDERERS: Array<{ value: SplitFlapRenderer; label: string }> = [
   { value: "dom", label: "DOM" },
-  { value: "dom-batched", label: "DOM batched" },
   { value: "dom-fold", label: "DOM fold" },
   { value: "canvas", label: "Canvas" },
   { value: "webgl", label: "WebGL" },
