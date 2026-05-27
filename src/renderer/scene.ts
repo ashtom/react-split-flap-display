@@ -19,6 +19,8 @@ export type BoardTheme = {
   cellHeightPx: number;
   colGapPx: number;
   rowGapPx: number;
+  /** Vertical glyph nudge in px (from the per-engine `--rsf-glyph-shift`). */
+  glyphShiftPx: number;
 };
 
 export type CellRect = { x: number; y: number; w: number; h: number; hidden?: boolean; highlight?: boolean };
@@ -48,6 +50,7 @@ const FALLBACK = {
   colGapEm: 0.25,
   rowGapEm: 0.18,
   radiusRem: 0.25,
+  glyphShiftEm: -0.067,
 };
 
 export function clamp(value: number, min: number, max: number): number {
@@ -93,6 +96,7 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
     cellHeightPx: parseLength(prop("--rsf-cell-height", ""), fontPx, rootPx, FALLBACK.cellHeightEm * fontPx),
     colGapPx: parseLength(prop("--rsf-gap", ""), fontPx, rootPx, FALLBACK.colGapEm * fontPx),
     rowGapPx: Number.isFinite(rowGapComputed) ? rowGapComputed : FALLBACK.rowGapEm * fontPx,
+    glyphShiftPx: parseLength(prop("--rsf-glyph-shift", ""), fontPx, rootPx, FALLBACK.glyphShiftEm * fontPx),
   };
 }
 
@@ -175,7 +179,9 @@ export function paintCard(
     ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(char, w / 2, h / 2 - theme.fontPx * 0.067);
+    // Use the same per-engine `--rsf-glyph-shift` the DOM renderer applies, so
+    // canvas/WebGL glyphs sit on the seam identically across Chrome/FF/Safari.
+    ctx.fillText(char, w / 2, h / 2 + theme.glyphShiftPx);
   }
 
   // Seam shadow + seam line at the horizontal middle.
