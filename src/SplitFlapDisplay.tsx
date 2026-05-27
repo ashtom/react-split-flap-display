@@ -20,30 +20,37 @@ import {
   formatSplitFlapNumber,
   normalizeAlphabet,
 } from "./utils";
+import {
+  type NormalizedRow,
+  type SplitFlapTiming,
+  normalizeTiming,
+  planCellTimeline,
+  tickPlan,
+} from "./timeline";
+import { CanvasSplitFlap } from "./CanvasSplitFlap";
+import { WebglSplitFlap } from "./WebglSplitFlap";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export type SplitFlapTiming = {
-  tickMs: number;
-  decelerationTailMs: number[];
-  durationMs: number;
-  digitStaggerMs: number;
-  rowStaggerMs: number;
-  launchDelayMs: number;
-  iconTickMultiplier: number;
-  iconPauseMs: number;
-};
+export type { SplitFlapTiming } from "./timeline";
 
 /**
- * Selects how a board is rendered and animated. Both current renderers draw the
- * same DOM/CSS flip faces and differ only in how per-cell ticks are scheduled;
- * see `docs/renderer_plan.md` for the roadmap (`dom-fold`, `canvas`, `webgl`).
+ * Selects how a board is rendered and animated.
  *
- * - `dom`: schedules each cell tick independently. The original path.
- * - `dom-batched`: groups every cell tick that is due in the same frame into a
- *   single batched write. Cheaper scripting churn on dense boards.
+ * - `dom`: DOM/CSS faces with a 3D `rotateX` flip; each cell tick is scheduled
+ *   independently. The original path.
+ * - `dom-batched`: same DOM/CSS faces, but every tick due in the same frame is
+ *   grouped into one batched write. Cheaper scripting churn on dense boards.
+ * - `dom-fold`: same DOM/CSS faces with a flat (orthographic) `scaleY` fold
+ *   instead of a 3D rotation, removing the per-cell 3D context so the compositor
+ *   has far less work on large boards.
+ * - `canvas`: a single 2D canvas per board — one layer instead of hundreds of
+ *   independently animated faces.
+ * - `webgl`: a GPU renderer that draws the whole board as textured quads.
+ *
+ * See `docs/renderer_plan.md` for the rationale and roadmap.
  */
-export type SplitFlapRenderer = "dom" | "dom-batched";
+export type SplitFlapRenderer = "dom" | "dom-batched" | "dom-fold" | "canvas" | "webgl";
 
 export type SplitFlapIconPlacement = {
   rowIndex?: number;
@@ -88,17 +95,6 @@ export type SplitFlapDisplayProps = {
   visibilityThreshold?: number;
 };
 
-type NormalizedRow = {
-  alphabet: string[];
-  className?: string;
-  digitCount: number;
-  padChar: string;
-  rollEvenWhenSettled: boolean;
-  startDelayMs: number;
-  textAlign?: SplitFlapTextAlign;
-  value: string;
-};
-
 type CellRefs = {
   flipVariant: boolean;
   topText: HTMLSpanElement | null;
@@ -109,11 +105,6 @@ type CellRefs = {
   bottomFace: HTMLSpanElement | null;
   nextFullFace: HTMLSpanElement | null;
   nextHalfFace: HTMLSpanElement | null;
-};
-
-type Tick = {
-  animationMs: number;
-  gapMs: number;
 };
 
 type PlannedCellTick = {
@@ -136,34 +127,11 @@ type AnimationTask = {
   runAt: number;
 };
 
-const DEFAULT_TIMING: SplitFlapTiming = {
-  tickMs: 24,
-  decelerationTailMs: [60, 95, 145, 180],
-  durationMs: 600,
-  digitStaggerMs: 55,
-  rowStaggerMs: 0,
-  launchDelayMs: 0,
-  iconTickMultiplier: 10,
-  iconPauseMs: 1000,
-};
-
 const AUTO_ROW_STAGGER_CELL_THRESHOLD = 144;
 const AUTO_ROW_STAGGER_MAX_CELL_THRESHOLD = 216;
 const AUTO_ROW_STAGGER_MIN_ROWS = 6;
 const AUTO_ROW_STAGGER_MIN_MS = 48;
 const AUTO_ROW_STAGGER_MAX_MS = 180;
-const DENSE_ICON_SEQUENCE_TICK_MS = 140;
-const DENSE_ICON_SEQUENCE_TICKS = 3;
-
-function normalizeTiming(timing?: Partial<SplitFlapTiming>): SplitFlapTiming {
-  return {
-    ...DEFAULT_TIMING,
-    ...timing,
-    decelerationTailMs: timing?.decelerationTailMs?.length
-      ? [...timing.decelerationTailMs]
-      : [...DEFAULT_TIMING.decelerationTailMs],
-  };
-}
 
 function automaticRowStaggerMs(rows: NormalizedRow[]) {
   const cellCount = rows.reduce((sum, row) => sum + row.digitCount, 0);
@@ -329,109 +297,6 @@ function settleCell(refs: CellRefs, char: string) {
   refs.nextHalfFace?.classList.remove("rff-cell-flipping-a", "rff-cell-flipping-b");
 }
 
-function tickPlan(
-  prevChar: string,
-  targetChar: string,
-  alphabet: readonly string[],
-  timing: SplitFlapTiming,
-  padChar: string,
-  forceFullRotation: boolean,
-): Tick[] {
-  const prevIdx = charIndex(prevChar, alphabet, padChar);
-  const targetIdx = charIndex(targetChar, alphabet, padChar);
-  const alphabetLength = alphabet.length;
-  const rawDistance = ((targetIdx - prevIdx) % alphabetLength + alphabetLength) % alphabetLength;
-  const distance = rawDistance === 0 && forceFullRotation ? alphabetLength : rawDistance;
-  if (distance === 0) return [];
-
-  const tail = [...timing.decelerationTailMs];
-  const fastTicks = Math.max(0, distance - tail.length);
-  const tailForDistance = tail.slice(Math.max(0, tail.length - distance));
-  const baseTotal = fastTicks * timing.tickMs + tailForDistance.reduce((sum, ms) => sum + ms, 0);
-  const surplus = Math.max(0, timing.durationMs - baseTotal);
-  if (surplus > 0 && tailForDistance.length > 0) {
-    tailForDistance[tailForDistance.length - 1] = (tailForDistance[tailForDistance.length - 1] ?? 0) + surplus;
-  }
-
-  const ticks: Tick[] = [];
-  for (let step = 0; step < distance; step++) {
-    const reachedIdx = (prevIdx + 1 + step) % alphabetLength;
-    const isIcon = alphabet[reachedIdx] === ICON_SENTINEL;
-    const tailStep = step - fastTicks;
-    const baseAnimationMs = tailStep >= 0
-      ? tailForDistance[tailStep] ?? timing.tickMs
-      : timing.tickMs;
-    const animationMs = isIcon ? baseAnimationMs * timing.iconTickMultiplier : baseAnimationMs;
-    const gapMs = isIcon ? animationMs + timing.iconPauseMs : animationMs;
-    ticks.push({ animationMs, gapMs });
-  }
-  return ticks;
-}
-
-function planCellTimeline({
-  alphabet,
-  refs,
-  forceFullRotation,
-  padChar,
-  prevChar,
-  startDelay,
-  targetChar,
-  timing,
-}: {
-  alphabet: readonly string[];
-  forceFullRotation: boolean;
-  padChar: string;
-  prevChar: string;
-  refs: CellRefs;
-  startDelay: number;
-  targetChar: string;
-  timing: SplitFlapTiming;
-}) {
-  const ticks = tickPlan(prevChar, targetChar, alphabet, timing, padChar, forceFullRotation);
-  const plannedTicks: PlannedCellTick[] = [];
-  let scheduledAt = startDelay;
-  let walkIdx = charIndex(prevChar, alphabet, padChar);
-  let postIconTicks = 0;
-
-  for (const tick of ticks) {
-    const fromChar = alphabet[walkIdx] ?? padChar;
-    const nextIdx = (walkIdx + 1) % alphabet.length;
-    const toChar = alphabet[nextIdx] ?? padChar;
-    if (fromChar === ICON_SENTINEL) {
-      postIconTicks = Math.max(postIconTicks, DENSE_ICON_SEQUENCE_TICKS);
-    }
-    const animationMs = postIconTicks > 0
-      ? Math.max(tick.animationMs, DENSE_ICON_SEQUENCE_TICK_MS)
-      : tick.animationMs;
-    const gapMs = postIconTicks > 0
-      ? Math.max(tick.gapMs, DENSE_ICON_SEQUENCE_TICK_MS)
-      : tick.gapMs;
-    plannedTicks.push({
-      animationMs,
-      dueMs: scheduledAt,
-      fromChar,
-      refs,
-      toChar,
-    });
-    scheduledAt += gapMs;
-    walkIdx = nextIdx;
-    if (postIconTicks > 0) postIconTicks -= 1;
-  }
-
-  return {
-    finalChar: alphabet[walkIdx] ?? padChar,
-    latestCompletionMs: ticks.length > 0 ? scheduledAt : 0,
-    settle: ticks.length > 0
-      ? {
-        char: alphabet[walkIdx] ?? padChar,
-        dueMs: scheduledAt,
-        refs,
-      }
-      : null,
-    ticks: plannedTicks,
-  };
-}
-
 function SplitFlapRow({
   animate,
   animationKey,
@@ -585,15 +450,15 @@ function SplitFlapRow({
           forceFullRotation: row.rollEvenWhenSettled,
           padChar: row.padChar,
           prevChar,
-          refs,
           startDelay,
           targetChar,
           timing,
         });
-        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push(tick);
-        if (plan.settle) batchAt(plan.settle.dueMs).settles.push(plan.settle);
-        latestCompletionMs = Math.max(latestCompletionMs, plan.latestCompletionMs);
-
+        for (const tick of plan.ticks) batchAt(tick.dueMs).ticks.push({ ...tick, refs });
+        if (plan.ticks.length > 0) {
+          batchAt(plan.settleMs).settles.push({ char: plan.finalChar, dueMs: plan.settleMs, refs });
+        }
+        latestCompletionMs = Math.max(latestCompletionMs, plan.completionMs);
       }
 
       for (const [dueMs, batch] of batches) {
@@ -782,10 +647,32 @@ export function SplitFlapDisplay({
     }
   }, [normalizedRows.length, onAnimationComplete]);
 
+  if (renderer === "canvas" || renderer === "webgl") {
+    const ImperativeRenderer = renderer === "webgl" ? WebglSplitFlap : CanvasSplitFlap;
+    return (
+      <ImperativeRenderer
+        animate={animate}
+        animationKey={animationKey}
+        ariaLabel={label}
+        className={className}
+        icon={icon}
+        iconPlacement={iconPlacement}
+        onAnimationComplete={onAnimationComplete}
+        renderer={renderer}
+        rows={normalizedRows}
+        startWhenVisible={startWhenVisible}
+        style={style}
+        timing={resolvedTiming}
+        visibilityThreshold={visibilityThreshold}
+      />
+    );
+  }
+
   return (
     <div
       aria-label={label}
       className={["rff-display", className].filter(Boolean).join(" ")}
+      data-rff-renderer={renderer}
       role="img"
       style={style}
     >

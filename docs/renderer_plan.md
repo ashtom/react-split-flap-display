@@ -121,24 +121,65 @@ This is the endgame for "more rows and columns":
 - **CSS Houdini Animation Worklet**: compositor-thread animations, but spec
   stability and support have been shaky — do not build on it yet.
 
-## `renderer` value map (target)
+## `renderer` value map
+
+All five renderers are shipped and selectable via the `renderer` prop. They
+share one timeline core (`src/timeline.ts`: `tickPlan` / `planCellTimeline` /
+`sampleCell`) so timing — including icon dwell, deceleration tail, and per-row
+staggering — is identical across renderers.
 
 | Value         | Status   | Technique |
 | ------------- | -------- | --------- |
 | `dom`         | shipped  | DOM/CSS `rotateX`, per-cell scheduling |
 | `dom-batched` | shipped  | DOM/CSS `rotateX`, batched-frame scheduling |
-| `dom-fold`    | planned  | DOM/CSS `scaleY` 2.5D fold (Tier 0) |
-| `canvas`      | planned  | single 2D canvas, dirty-cell redraw (Tier 1) |
-| `webgl`       | planned  | instanced GPU quads + glyph atlas (Tier 2) |
+| `dom-fold`    | shipped  | DOM/CSS faces with `perspective:none` so `rotateX` projects to a flat `scaleY` fold |
+| `canvas`      | shipped  | single 2D canvas; per-character sprite cache; dirty-cell redraw (`O(active cells)`/frame) |
+| `webgl`       | shipped  | single canvas; one glyph-atlas texture; whole board drawn as batched quads in one `drawArrays` per frame; CPU-computed fold transforms; falls back to `canvas` when WebGL is unavailable |
+
+### Implementation notes
+
+- **Shared scene** (`src/renderer/scene.ts`): theme resolver (reads the same
+  `--rff-*` CSS variables, font, and colors the DOM renderer uses, so theming is
+  honored), board layout (cell rects, alignment, row gaps), the `paintCard`
+  sprite painter (background, border, seam, glyph, or rasterized icon), and the
+  `foldPieces` geometry shared by canvas and webgl so their flips match.
+- **Icon overlay**: the React icon node is rendered into a hidden host, its SVG
+  is serialized with the resolved color inlined (so `currentColor` resolves),
+  rasterized to an `<img>`, and baked into each card sprite / atlas cell. Non-SVG
+  icons are skipped by the imperative renderers.
+- **Shared controller** (`src/renderer/useFlipBoard.ts`): plans every cell,
+  tracks previous settled values for replay, runs one rAF loop, honors
+  `startWhenVisible`, and fires `onAnimationComplete`.
+- **Accessibility** is unchanged: the wrapper keeps `role="img"` + `aria-label`;
+  the canvas is `aria-hidden`.
+
+### Known follow-ups (not yet done)
+
+- The webgl fold transform is computed on the CPU per quad. Moving it into the
+  vertex shader (true per-instance folding) and using instanced draws would push
+  cost toward `O(1)` and add real perspective. The atlas + single-draw-call
+  batching is already in place.
+- `OffscreenCanvas` + Web Worker for canvas/webgl to move rendering off the main
+  thread (Tier 2 stretch).
+- A `dom-fold` two-face DOM (fewer faces per cell) for additional DOM headroom.
+
+## Verification
+
+- Unit tests (`tests/timeline.test.mjs`, `tests/scene.test.mjs`): tick planning,
+  icon dwell, the `sampleCell` state machine, board layout/alignment, and the
+  `foldPieces` geometry across the flip.
+- Render tests (`tests/render.test.mjs`): every renderer through
+  `react-dom/server` — DOM faces and cell counts, single-canvas output, the
+  WebGL→canvas SSR fallback, icon acceptance, alignment, number formatting, and
+  className passthrough.
+- Browser pass: headless-Chrome screenshots confirmed all five renderers paint
+  correct cards, glyphs, seams, theming, and layout, with WebGL using a real GL
+  context (not the fallback).
 
 ## Recommendation
 
-1. Implement Tier 0 (`dom-fold`) and re-profile the 12 × 24 Replay. If the face
-   ceiling jumps substantially, this may be enough.
-2. If real targets are larger, build the Tier 1 `canvas` renderer and profile.
-   It is likely sufficient and far simpler than WebGL.
-3. Go to Tier 2 (`webgl` / `OffscreenCanvas`) only for genuinely huge boards or
-   to bank headroom.
-
-Stop investing in scheduler/stagger/icon-path tuning — the profile shows that
-axis is exhausted; the remaining wins are in the layer model.
+The cheap wins land first: try `dom-fold` (CSS-only) and re-profile the 12 × 24
+Replay; if the active-face ceiling rises enough it may be sufficient. Reach for
+`canvas` when boards get large, and `webgl` for the densest boards or to bank
+headroom. Stop investing in scheduler/stagger/icon-path tuning — the profile
+shows that axis is exhausted; the remaining wins are in the layer model.

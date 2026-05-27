@@ -1,0 +1,267 @@
+import { ICON_SENTINEL } from "../utils";
+import type { CellVisual, NormalizedRow } from "../timeline";
+
+/** Resolved visual properties read from the wrapper's computed style. */
+export type BoardTheme = {
+  fontPx: number;
+  fontFamily: string;
+  fontWeight: string;
+  faceBg: string;
+  faceColor: string;
+  border: string;
+  borderSubtle: string;
+  seam: string;
+  seamShadow: string;
+  bottomEdge: string;
+  radiusPx: number;
+  cellWidthPx: number;
+  cellHeightPx: number;
+  colGapPx: number;
+  rowGapPx: number;
+};
+
+export type CellRect = { x: number; y: number; w: number; h: number };
+export type RowLayout = { rowIndex: number; cells: CellRect[] };
+export type BoardLayout = { width: number; height: number; rows: RowLayout[] };
+
+const FALLBACK = {
+  faceBg: "#f7f7f2",
+  faceColor: "#191919",
+  border: "rgba(0,0,0,0.22)",
+  borderSubtle: "rgba(0,0,0,0.14)",
+  seam: "#d7d7d7",
+  seamShadow: "#b8b8b8",
+  bottomEdge: "#bdbdbd",
+  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+  fontWeight: "700",
+  cellWidthEm: 1.067,
+  cellHeightEm: 1.333,
+  colGapEm: 0.25,
+  rowGapEm: 0.18,
+  radiusRem: 0.25,
+};
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+function parseLength(value: string, fontPx: number, rootPx: number, fallbackPx: number): number {
+  const v = value.trim();
+  if (!v) return fallbackPx;
+  const num = Number.parseFloat(v);
+  if (Number.isNaN(num)) return fallbackPx;
+  if (v.endsWith("rem")) return num * rootPx;
+  if (v.endsWith("em")) return num * fontPx;
+  return num;
+}
+
+export function resolveBoardTheme(el: HTMLElement): BoardTheme {
+  const cs = getComputedStyle(el);
+  const fontPx = Number.parseFloat(cs.fontSize) || 16;
+  const rootPx = typeof document !== "undefined"
+    ? Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    : 16;
+  const prop = (name: string, fallback: string) => {
+    const value = cs.getPropertyValue(name).trim();
+    return value || fallback;
+  };
+  const rowGapComputed = Number.parseFloat(cs.rowGap);
+
+  return {
+    fontPx,
+    fontFamily: cs.fontFamily || FALLBACK.fontFamily,
+    fontWeight: cs.fontWeight || FALLBACK.fontWeight,
+    faceBg: prop("--rff-face-bg", FALLBACK.faceBg),
+    faceColor: cs.color || prop("--rff-face-color", FALLBACK.faceColor),
+    border: prop("--rff-border", FALLBACK.border),
+    borderSubtle: prop("--rff-border-subtle", FALLBACK.borderSubtle),
+    seam: prop("--rff-seam", FALLBACK.seam),
+    seamShadow: prop("--rff-seam-shadow", FALLBACK.seamShadow),
+    bottomEdge: prop("--rff-bottom-edge", FALLBACK.bottomEdge),
+    radiusPx: parseLength(prop("--rff-radius", ""), fontPx, rootPx, FALLBACK.radiusRem * rootPx),
+    cellWidthPx: parseLength(prop("--rff-cell-width", ""), fontPx, rootPx, FALLBACK.cellWidthEm * fontPx),
+    cellHeightPx: parseLength(prop("--rff-cell-height", ""), fontPx, rootPx, FALLBACK.cellHeightEm * fontPx),
+    colGapPx: parseLength(prop("--rff-gap", ""), fontPx, rootPx, FALLBACK.colGapEm * fontPx),
+    rowGapPx: Number.isFinite(rowGapComputed) ? rowGapComputed : FALLBACK.rowGapEm * fontPx,
+  };
+}
+
+export function layoutBoard(rows: NormalizedRow[], theme: BoardTheme): BoardLayout {
+  const cw = theme.cellWidthPx;
+  const ch = theme.cellHeightPx;
+  const cg = theme.colGapPx;
+  const rg = theme.rowGapPx;
+  const rowWidth = (count: number) => count * cw + Math.max(0, count - 1) * cg;
+  const width = rows.reduce((max, row) => Math.max(max, rowWidth(row.digitCount)), 0);
+
+  let y = 0;
+  const laidOut: RowLayout[] = rows.map((row, rowIndex) => {
+    const rw = rowWidth(row.digitCount);
+    const align = row.textAlign ?? "center";
+    const startX = align === "left" ? 0 : align === "right" ? width - rw : (width - rw) / 2;
+    const cells: CellRect[] = [];
+    for (let i = 0; i < row.digitCount; i++) {
+      cells.push({ x: startX + i * (cw + cg), y, w: cw, h: ch });
+    }
+    y += ch + rg;
+    return { rowIndex, cells };
+  });
+
+  return { width, height: rows.length > 0 ? y - rg : 0, rows: laidOut };
+}
+
+function roundRectPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+/**
+ * Paints one settled card (background, border, seam, and glyph or icon) into a
+ * context already scaled so 1 unit equals 1 CSS pixel. Used directly by the 2D
+ * canvas renderer and to bake per-character textures for the WebGL renderer.
+ */
+export function paintCard(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  char: string,
+  theme: BoardTheme,
+  iconImage: CanvasImageSource | null,
+) {
+  ctx.clearRect(0, 0, w, h);
+
+  // Face background.
+  roundRectPath(ctx, 0.5, 0.5, w - 1, h - 1, theme.radiusPx);
+  ctx.fillStyle = theme.faceBg;
+  ctx.fill();
+
+  // Glyph or icon.
+  if (char === ICON_SENTINEL) {
+    if (iconImage) {
+      const size = theme.fontPx * 0.8;
+      ctx.drawImage(iconImage, (w - size) / 2, theme.fontPx * 0.267, size, size);
+    }
+  } else if (char.trim() !== "") {
+    ctx.fillStyle = theme.faceColor;
+    ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(char, w / 2, h / 2 - theme.fontPx * 0.067);
+  }
+
+  // Seam shadow + seam line at the horizontal middle.
+  ctx.fillStyle = theme.seamShadow;
+  ctx.fillRect(0, h / 2 - 1, w, 1);
+  ctx.fillStyle = theme.seam;
+  ctx.fillRect(0, h / 2, w, 1);
+
+  // Border.
+  roundRectPath(ctx, 0.5, 0.5, w - 1, h - 1, theme.radiusPx);
+  ctx.strokeStyle = theme.border;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+/** Creates an offscreen, device-pixel-resolution sprite canvas for one character. */
+export function createCardSprite(
+  char: string,
+  theme: BoardTheme,
+  iconImage: CanvasImageSource | null,
+  dpr: number,
+): HTMLCanvasElement {
+  const w = theme.cellWidthPx;
+  const h = theme.cellHeightPx;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(w * dpr));
+  canvas.height = Math.max(1, Math.round(h * dpr));
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.scale(dpr, dpr);
+    paintCard(ctx, w, h, char, theme, iconImage);
+  }
+  return canvas;
+}
+
+export type FoldPiece = {
+  source: "from" | "to" | "char";
+  portion: "full" | "topHalf";
+  scaleY: number;
+  pivot: "top" | "center" | "seam";
+};
+
+/**
+ * The z-ordered pieces that compose a flip at `progress` (0..1). Mirrors the
+ * four DOM faces: next-full (static destination), the old card folding away,
+ * the static source top, and the new top folding in. Shared by both imperative
+ * renderers so the canvas and webgl flips look identical.
+ */
+export function foldPieces(progress: number): FoldPiece[] {
+  const s1 = clamp(1 - progress * 2, 0, 1);
+  const s2 = clamp(progress * 2 - 1, 0, 1);
+  const pieces: FoldPiece[] = [
+    { source: "to", portion: "full", scaleY: 1, pivot: "top" },
+  ];
+  if (s1 > 0) pieces.push({ source: "from", portion: "full", scaleY: s1, pivot: "center" });
+  pieces.push({ source: "from", portion: "topHalf", scaleY: 1, pivot: "top" });
+  if (s2 > 0) pieces.push({ source: "to", portion: "topHalf", scaleY: s2, pivot: "seam" });
+  return pieces;
+}
+
+function pivotY(rect: CellRect, pivot: FoldPiece["pivot"]): number {
+  return pivot === "top" ? rect.y : rect.y + rect.h / 2;
+}
+
+function drawPiece(
+  ctx: CanvasRenderingContext2D,
+  rect: CellRect,
+  sprite: CanvasImageSource & { width: number; height: number },
+  piece: FoldPiece,
+) {
+  const destH = piece.portion === "full" ? rect.h : rect.h / 2;
+  const srcH = piece.portion === "full" ? sprite.height : sprite.height / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rect.x, rect.y, rect.w, destH);
+  ctx.clip();
+  if (piece.scaleY !== 1) {
+    const py = pivotY(rect, piece.pivot);
+    ctx.translate(0, py);
+    ctx.scale(1, piece.scaleY);
+    ctx.translate(0, -py);
+  }
+  ctx.drawImage(sprite, 0, 0, sprite.width, srcH, rect.x, rect.y, rect.w, destH);
+  ctx.restore();
+}
+
+type SpriteCanvas = HTMLCanvasElement;
+
+/** Draws a cell's current visual (settled glyph or in-progress fold) onto the 2D canvas. */
+export function drawCellVisual(
+  ctx: CanvasRenderingContext2D,
+  rect: CellRect,
+  visual: CellVisual,
+  getSprite: (char: string) => SpriteCanvas,
+) {
+  if (!visual.flipping) {
+    drawPiece(ctx, rect, getSprite(visual.char), { source: "char", portion: "full", scaleY: 1, pivot: "top" });
+    return;
+  }
+  const fromSprite = getSprite(visual.fromChar);
+  const toSprite = getSprite(visual.toChar);
+  for (const piece of foldPieces(visual.progress)) {
+    drawPiece(ctx, rect, piece.source === "to" ? toSprite : fromSprite, piece);
+  }
+}
+
+/** Visual signature used by the canvas renderer to skip unchanged cells. */
+export function visualSignature(visual: CellVisual): string {
+  return visual.flipping
+    ? `f|${visual.fromChar}|${visual.toChar}|${visual.progress.toFixed(3)}`
+    : `s|${visual.char}`;
+}

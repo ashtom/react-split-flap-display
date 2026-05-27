@@ -193,6 +193,15 @@ legend {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.renderer-segmented {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.renderer-segmented button {
+  flex: 1 1 28%;
+}
+
 .segmented-control button,
 .command-button {
   min-height: 2.5rem;

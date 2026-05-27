@@ -19,6 +19,14 @@ const CELL_GAP_EM = 0.25;
 const MAX_NUMBER_FONT_SIZE = 80;
 const MAX_TEXT_FONT_SIZE = 42.4;
 
+const RENDERERS: Array<{ value: SplitFlapRenderer; label: string }> = [
+  { value: "dom", label: "DOM" },
+  { value: "dom-batched", label: "DOM batched" },
+  { value: "dom-fold", label: "DOM fold" },
+  { value: "canvas", label: "Canvas" },
+  { value: "webgl", label: "WebGL" },
+];
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
@@ -80,6 +88,17 @@ function MarkIcon() {
   );
 }
 
+function initialRenderer(): SplitFlapRenderer {
+  if (typeof window === "undefined") return "dom";
+  const value = new URLSearchParams(window.location.search).get("renderer");
+  return RENDERERS.some((option) => option.value === value) ? (value as SplitFlapRenderer) : "dom";
+}
+
+function animateFromUrl(): boolean {
+  if (typeof window === "undefined") return true;
+  return new URLSearchParams(window.location.search).get("animate") !== "0";
+}
+
 function Demo() {
   const [animationKey, setAnimationKey] = useState(0);
   const [mode, setMode] = useState<DisplayMode>("text");
@@ -91,7 +110,7 @@ function Demo() {
   const [textAlign, setTextAlign] = useState<DemoTextAlign>("center");
   const [message, setMessage] = useState("TURN PODCASTS INTO A SEARCHABLE LIBRARY");
   const [durationMs, setDurationMs] = useState(700);
-  const [renderer, setRenderer] = useState<SplitFlapRenderer>("dom");
+  const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
   const [iconEnabled, setIconEnabled] = useState(true);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
@@ -160,7 +179,7 @@ function Demo() {
     if (isMobileViewport()) setSettingsVisible(false);
   };
 
-  const rendererLabel = renderer === "dom-batched" ? "DOM batched" : "DOM";
+  const rendererLabel = RENDERERS.find((option) => option.value === renderer)?.label ?? renderer;
   const displaySummary = mode === "number"
     ? `${digitCount} digits · ${rendererLabel}`
     : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned · ${rendererLabel}`;
@@ -168,23 +187,18 @@ function Demo() {
   const rendererField = (
     <div className="field renderer-field">
       <span>Renderer</span>
-      <div className="segmented-control">
-        <button
-          aria-pressed={renderer === "dom"}
-          className={renderer === "dom" ? "is-active" : ""}
-          type="button"
-          onClick={() => setRenderer("dom")}
-        >
-          DOM
-        </button>
-        <button
-          aria-pressed={renderer === "dom-batched"}
-          className={renderer === "dom-batched" ? "is-active" : ""}
-          type="button"
-          onClick={() => setRenderer("dom-batched")}
-        >
-          DOM batched
-        </button>
+      <div className="segmented-control renderer-segmented">
+        {RENDERERS.map((option) => (
+          <button
+            aria-pressed={renderer === option.value}
+            className={renderer === option.value ? "is-active" : ""}
+            key={option.value}
+            type="button"
+            onClick={() => setRenderer(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -420,6 +434,7 @@ function Demo() {
         </div>
         <div className="display-scroll" ref={displayScrollRef}>
           <SplitFlapDisplay
+            animate={animateFromUrl()}
             animationKey={animationKey}
             className={`flight-wall ${mode === "number" ? "flight-wall-number" : "flight-wall-text"}`}
             digitCount={mode === "number" ? digitCount : undefined}
