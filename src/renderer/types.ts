@@ -23,6 +23,7 @@ export type ImperativeRendererProps = {
   iconPlacement?: ImperativeIconPlacement | null;
   onAnimationComplete?: () => void;
   renderer: "canvas" | "webgl";
+  sound: boolean;
   startWhenVisible: boolean;
   style?: CSSProperties;
   visibilityThreshold: number;

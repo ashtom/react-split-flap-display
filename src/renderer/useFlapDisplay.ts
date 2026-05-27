@@ -5,6 +5,7 @@ import {
   type SplitFlapTiming,
   planCellTimeline,
 } from "../timeline";
+import { playFlapClack } from "../sound";
 
 export type BoardCell = {
   rowIndex: number;
@@ -23,6 +24,7 @@ export type FlapDisplayOptions = {
   animate: boolean;
   animationKey: string | number;
   getAlphabet: (rowIndex: number, cellIndex: number, row: NormalizedRow) => readonly string[];
+  sound: boolean;
   startWhenVisible: boolean;
   visibilityThreshold: number;
   rootRef: RefObject<HTMLElement | null>;
@@ -53,6 +55,7 @@ export function useFlapDisplay(
     animate,
     animationKey,
     getAlphabet,
+    sound,
     startWhenVisible,
     visibilityThreshold,
     rootRef,
@@ -69,6 +72,9 @@ export function useFlapDisplay(
   drawRef.current = draw;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  // Read live so toggling sound never restarts the animation effect.
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
 
   const [visible, setVisible] = useState(!startWhenVisible);
 
@@ -146,6 +152,13 @@ export function useFlapDisplay(
     cellsRef.current = cells;
     prevValuesRef.current = finalValues;
 
+    // Every flap flip across the board, sorted, so the rAF loop can emit a
+    // clack as each one comes due. The shared engine throttles the rate.
+    const tickTimes: number[] = [];
+    for (const cell of cells) for (const t of cell.timeline.ticks) tickTimes.push(t.dueMs);
+    tickTimes.sort((a, b) => a - b);
+    let soundCursor = 0;
+
     if (!animate || completion <= 0) {
       elapsedRef.current = completion;
       drawRef.current({ cells, elapsedMs: completion }, true);
@@ -166,6 +179,14 @@ export function useFlapDisplay(
     const tick = (now: number) => {
       const elapsed = now - start;
       elapsedRef.current = Math.min(elapsed, completion);
+      // Clack once per frame in which one or more flaps came due (the engine
+      // caps the rate, so this stays cheap and pleasant on dense boards).
+      let flipped = false;
+      while (soundCursor < tickTimes.length && tickTimes[soundCursor]! <= elapsed) {
+        soundCursor++;
+        flipped = true;
+      }
+      if (flipped && soundRef.current) playFlapClack();
       if (elapsed >= completion) {
         rafRef.current = null;
         drawRef.current({ cells, elapsedMs: completion }, false);

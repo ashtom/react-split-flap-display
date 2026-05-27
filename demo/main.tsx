@@ -5,6 +5,7 @@ import {
   type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTextAlign,
+  primeFlapSound,
 } from "../src";
 import "../src/styles.css";
 import "./styles.css";
@@ -150,6 +151,7 @@ function Demo() {
   const [message, setMessage] = useState(initialMessage);
   const [durationMs, setDurationMs] = useState(700);
   const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
+  const [playSound, setPlaySound] = useState(false);
   const [iconEnabled, setIconEnabled] = useState(initialIconEnabled);
   const [iconRow, setIconRow] = useState(0);
   const [iconCell, setIconCell] = useState(8);
@@ -267,6 +269,19 @@ function Demo() {
 
       <section aria-label="Renderer" className="renderer-band">
         {rendererField}
+        <label className="check-field sound-toggle">
+          <input
+            checked={playSound}
+            type="checkbox"
+            onChange={(event) => {
+              const next = event.currentTarget.checked;
+              // Unlock audio within this click so clacks can play later.
+              if (next) primeFlapSound();
+              setPlaySound(next);
+            }}
+          />
+          Play sound
+        </label>
       </section>
 
       <section aria-label="Settings" className="settings-band" hidden={!settingsVisible} id="settings-panel">
@@ -489,6 +504,7 @@ function Demo() {
               : null}
             renderer={renderer}
             rows={mode === "text" ? rows : undefined}
+            sound={playSound}
             startWhenVisible={false}
             style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}
             textAlign={mode === "text" ? textAlign : undefined}

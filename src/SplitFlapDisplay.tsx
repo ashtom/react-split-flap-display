@@ -32,6 +32,7 @@ import {
 } from "./timeline";
 import { CanvasSplitFlap } from "./CanvasSplitFlap";
 import { WebglSplitFlap } from "./WebglSplitFlap";
+import { playFlapClack } from "./sound";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -109,6 +110,8 @@ export type SplitFlapDisplayProps = {
   renderer?: SplitFlapRenderer;
   rollEvenWhenSettled?: boolean;
   rowClassName?: string;
+  /** Play a synthesized split-flap clack while cells are flipping. Defaults to `false`. */
+  sound?: boolean;
   startWhenVisible?: boolean;
   style?: CSSProperties;
   textAlign?: SplitFlapTextAlign;
@@ -384,6 +387,7 @@ function SplitFlapRow({
   row,
   rowClassName,
   rowIndex,
+  sound,
   startWhenVisible,
   timing,
   visibilityThreshold,
@@ -398,6 +402,7 @@ function SplitFlapRow({
   row: NormalizedRow;
   rowClassName?: string;
   rowIndex: number;
+  sound: boolean;
   startWhenVisible: boolean;
   timing: SplitFlapTiming;
   visibilityThreshold: number;
@@ -546,6 +551,8 @@ function SplitFlapRow({
             writeFaces(tick.refs, tick.fromChar, tick.toChar);
             triggerFlap(tick.refs, tick.animationMs);
           }
+          // One clack per batched frame; the engine caps the rate.
+          if (sound && batch.ticks.length > 0) playFlapClack();
           for (const settle of batch.settles) {
             settleCell(settle.refs, settle.char);
           }
@@ -597,6 +604,7 @@ function SplitFlapRow({
           if (animationRunRef.current !== runId) return;
           writeFaces(refs, fromChar, toChar);
           triggerFlap(refs, tick.animationMs);
+          if (sound) playFlapClack();
         });
         cancelTasks.push(cancelTask);
         scheduledAt += tick.gapMs;
@@ -711,6 +719,7 @@ function SplitFlapDisplayImpl({
   rollEvenWhenSettled = false,
   rowClassName,
   rows,
+  sound = false,
   startWhenVisible = true,
   style,
   textAlign,
@@ -795,6 +804,7 @@ function SplitFlapDisplayImpl({
         onAnimationComplete={onAnimationComplete}
         renderer={renderer}
         rows={effectiveRows}
+        sound={sound}
         startWhenVisible={startWhenVisible}
         style={style}
         timing={resolvedTiming}
@@ -828,6 +838,7 @@ function SplitFlapDisplayImpl({
             row={row}
             rowClassName={rowClassName}
             rowIndex={rowIndex}
+            sound={sound}
             startWhenVisible={startWhenVisible}
             timing={resolvedTiming}
             visibilityThreshold={visibilityThreshold}

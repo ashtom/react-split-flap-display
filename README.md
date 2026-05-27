@@ -12,6 +12,7 @@ The package is a standalone extraction of a production split-flap animation patt
 - hidden columns rendered as empty space within a row
 - highlight columns (e.g. a yellow "delayed" flag) on chosen cells
 - imperative per-line updates that animate one line (or an atomic batch) at a time
+- optional synthesized split-flap "clack" sound while animating
 - optional icon slot inside a chosen row/cell
 - CSS variables for sizing, color, borders, and physical flap styling
 - a pluggable rendering backend (DOM, 2D canvas, or WebGL) that keeps large boards at 60fps
@@ -158,6 +159,36 @@ board.current?.setLines([
 
 Imperatively-set values take precedence over the matching `rows`/`value` prop for
 that line until they are changed again.
+
+## Sound
+
+Set `sound` to play a synthesized split-flap "clack" while cells are flipping —
+the mechanical clatter of a real board. It is generated with the Web Audio API
+(no audio file to bundle) and globally rate-limited, so even a dense board
+clatters pleasantly rather than roaring, on every renderer.
+
+```tsx
+<SplitFlapDisplay value={1234} digitCount={4} sound />
+```
+
+Browsers only allow audio to start after a user interaction. If you toggle sound
+from a control, call `primeFlapSound()` inside that click handler to unlock the
+audio context up front:
+
+```tsx
+import { SplitFlapDisplay, primeFlapSound } from "react-split-flap";
+
+<label>
+  <input
+    type="checkbox"
+    onChange={(e) => {
+      if (e.currentTarget.checked) primeFlapSound();
+      setSoundOn(e.currentTarget.checked);
+    }}
+  />
+  Play sound
+</label>
+```
 
 ## Icon Slot
 

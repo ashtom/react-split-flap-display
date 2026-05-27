@@ -206,6 +206,11 @@ legend {
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
 }
 
+.sound-toggle {
+  margin-top: 0.85rem;
+  justify-content: center;
+}
+
 .segmented-control button,
 .command-button {
   min-height: 2.5rem;
