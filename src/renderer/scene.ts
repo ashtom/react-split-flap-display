@@ -174,10 +174,8 @@ export function paintCard(
     ctx.fillStyle = theme.faceColor;
     ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
     ctx.textAlign = "center";
-    // "middle" leaves caps slightly above the seam; nudge down so the glyph's
-    // optical center lands on it, matching the DOM renderer's --rsf-glyph-shift.
     ctx.textBaseline = "middle";
-    ctx.fillText(char, w / 2, h / 2 + theme.fontPx * 0.05);
+    ctx.fillText(char, w / 2, h / 2 - theme.fontPx * 0.067);
   }
 
   // Seam shadow + seam line at the horizontal middle.

@@ -15,10 +15,12 @@
   --rsf-seam-shadow: #b8b8b8;
   --rsf-bottom-edge: #bdbdbd;
   --rsf-flip-duration: 64ms;
-  /* Vertical nudge so a glyph's optical center sits on the seam. Calibrated to
-   * center caps in both Chrome/Edge and Firefox (their font metrics differ by
-   * ~0.02em); exposed as a variable so an unusual font can be re-tuned. */
-  --rsf-glyph-shift: 0.01em;
+  /* Vertical nudge so a glyph's optical center sits on the flap seam. The base
+   * value is the long-standing WebKit/Safari value; Blink (Chrome/Edge) and
+   * Gecko (Firefox) render the same glyph a little higher, so they get a small
+   * extra nudge down via the @supports blocks below. Exposed as a variable so
+   * an unusual font can be re-tuned. */
+  --rsf-glyph-shift: -0.067em;
 
   display: inline-flex;
   flex-direction: column;
@@ -28,6 +30,20 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+}
+
+/* Blink (Chrome/Edge) sits the glyph slightly above the seam; nudge it down. */
+@supports (background: paint(rsf)) {
+  .rsf-display {
+    --rsf-glyph-shift: -0.045em;
+  }
+}
+
+/* Gecko (Firefox) sits it a touch higher still, so it gets a bit more. */
+@supports (-moz-appearance: none) {
+  .rsf-display {
+    --rsf-glyph-shift: -0.03em;
+  }
 }
 
 .rsf-row {

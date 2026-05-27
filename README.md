@@ -249,7 +249,7 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
   --rsf-face-bg: #111;
   --rsf-face-color: #fff;
   --rsf-highlight-color: #f5c518;  /* glyph color of highlightColumns cells */
-  --rsf-glyph-shift: 0.01em;       /* vertical nudge to center the glyph on the seam */
+  --rsf-glyph-shift: -0.067em;     /* vertical nudge to center the glyph on the seam */
   --rsf-border: rgb(255 255 255 / 0.16);
   --rsf-seam: #050505;
   --rsf-bottom-edge: #050505;
@@ -261,8 +261,9 @@ canvas/WebGL renderers read it from the resolved styles too, so multi-row boards
 stay aligned across every renderer.
 
 `--rsf-glyph-shift` vertically nudges the glyph so its optical center sits on the
-flap seam. The default (`0.01em`) is calibrated to center capitals in both
-Chrome/Edge and Firefox; only change it for an unusual font.
+flap seam. The default (`-0.067em`) is the WebKit/Safari value; Chrome/Edge and
+Firefox render the glyph slightly higher, so they get a small extra nudge down
+automatically. Override it only to re-tune for an unusual font.
 
 ## Renderers
 
