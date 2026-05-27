@@ -165,6 +165,30 @@ function Demo() {
     ? `${digitCount} digits · ${rendererLabel}`
     : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} aligned · ${rendererLabel}`;
 
+  const rendererField = (
+    <div className="field renderer-field">
+      <span>Renderer</span>
+      <div className="segmented-control">
+        <button
+          aria-pressed={renderer === "dom"}
+          className={renderer === "dom" ? "is-active" : ""}
+          type="button"
+          onClick={() => setRenderer("dom")}
+        >
+          DOM
+        </button>
+        <button
+          aria-pressed={renderer === "dom-batched"}
+          className={renderer === "dom-batched" ? "is-active" : ""}
+          type="button"
+          onClick={() => setRenderer("dom-batched")}
+        >
+          DOM batched
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <main className="app-shell" data-theme={theme}>
       <header className="app-header">
@@ -250,6 +274,7 @@ function Demo() {
                   }}
                 />
               </label>
+              {rendererField}
             </fieldset>
           ) : (
             <fieldset className="control-group content-control">
@@ -286,6 +311,7 @@ function Demo() {
                   </button>
                 </div>
               </div>
+              {rendererField}
             </fieldset>
           )}
 
@@ -349,27 +375,6 @@ function Demo() {
               />
               <output>{durationMs}ms</output>
             </label>
-            <div className="field renderer-field">
-              <span>Renderer</span>
-              <div className="segmented-control">
-                <button
-                  aria-pressed={renderer === "dom"}
-                  className={renderer === "dom" ? "is-active" : ""}
-                  type="button"
-                  onClick={() => setRenderer("dom")}
-                >
-                  DOM
-                </button>
-                <button
-                  aria-pressed={renderer === "dom-batched"}
-                  className={renderer === "dom-batched" ? "is-active" : ""}
-                  type="button"
-                  onClick={() => setRenderer("dom-batched")}
-                >
-                  DOM batched
-                </button>
-              </div>
-            </div>
             <label className="check-field">
               <input checked={iconEnabled} type="checkbox" onChange={(event) => setIconEnabled(event.currentTarget.checked)} />
               <span>Add Marvin to animation</span>
