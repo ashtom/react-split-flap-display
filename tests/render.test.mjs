@@ -73,3 +73,28 @@ test("custom className is preserved alongside rsf-display", () => {
     assert.match(html, /class="rsf-display flight-wall"/);
   }
 });
+
+test("hidden columns render as spacers, not flap cells, and still consume a character", () => {
+  const html = render({
+    renderer: "dom",
+    rows: [{ value: "abcde", hiddenColumns: [2] }],
+    animate: false,
+    startWhenVisible: false,
+  });
+  // 5 columns: 4 flap cells + 1 hidden spacer for "abcde" with column 2 hidden.
+  assert.equal(countMatches(html, /class="rsf-cell"/g), 4);
+  assert.equal(countMatches(html, /class="rsf-cell-hidden"/g), 1);
+});
+
+test("hidden columns are reported as a gap in the accessible label", () => {
+  // Column 2 ('c') is hidden, so the label reads "ab de" rather than "abcde".
+  for (const renderer of ["dom", "canvas"]) {
+    const html = render({
+      renderer,
+      rows: [{ value: "abcde", hiddenColumns: [2] }],
+      animate: false,
+      startWhenVisible: false,
+    });
+    assert.match(html, /aria-label="ab de"/);
+  }
+});

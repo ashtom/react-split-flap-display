@@ -20,9 +20,16 @@ export type BoardTheme = {
   rowGapPx: number;
 };
 
-export type CellRect = { x: number; y: number; w: number; h: number };
+export type CellRect = { x: number; y: number; w: number; h: number; hidden?: boolean };
 export type RowLayout = { rowIndex: number; cells: CellRect[] };
 export type BoardLayout = { width: number; height: number; rows: RowLayout[] };
+
+/**
+ * Width of a hidden column relative to a normal cell. A hidden column draws
+ * nothing but still reserves space so visible neighbors keep their position.
+ * Kept in sync with the `--rsf-hidden-width` ratio in `styles.css`.
+ */
+export const HIDDEN_COLUMN_WIDTH_RATIO = 0.7;
 
 const FALLBACK = {
   faceBg: "#f7f7f2",
@@ -91,17 +98,29 @@ export function layoutBoard(rows: NormalizedRow[], theme: BoardTheme): BoardLayo
   const ch = theme.cellHeightPx;
   const cg = theme.colGapPx;
   const rg = theme.rowGapPx;
-  const rowWidth = (count: number) => count * cw + Math.max(0, count - 1) * cg;
-  const width = rows.reduce((max, row) => Math.max(max, rowWidth(row.digitCount)), 0);
+  const hiddenW = cw * HIDDEN_COLUMN_WIDTH_RATIO;
+  const colWidth = (hidden: Set<number>, i: number) => (hidden.has(i) ? hiddenW : cw);
+  const rowWidth = (row: NormalizedRow, hidden: Set<number>) => {
+    let w = 0;
+    for (let i = 0; i < row.digitCount; i++) w += colWidth(hidden, i);
+    return w + Math.max(0, row.digitCount - 1) * cg;
+  };
+  const hiddenSets = rows.map((row) => new Set(row.hiddenColumns ?? []));
+  const width = rows.reduce((max, row, index) => Math.max(max, rowWidth(row, hiddenSets[index]!)), 0);
 
   let y = 0;
   const laidOut: RowLayout[] = rows.map((row, rowIndex) => {
-    const rw = rowWidth(row.digitCount);
+    const hidden = hiddenSets[rowIndex]!;
+    const rw = rowWidth(row, hidden);
     const align = row.textAlign ?? "center";
     const startX = align === "left" ? 0 : align === "right" ? width - rw : (width - rw) / 2;
     const cells: CellRect[] = [];
+    let x = startX;
     for (let i = 0; i < row.digitCount; i++) {
-      cells.push({ x: startX + i * (cw + cg), y, w: cw, h: ch });
+      const isHidden = hidden.has(i);
+      const w = colWidth(hidden, i);
+      cells.push({ x, y, w, h: ch, hidden: isHidden });
+      x += w + cg;
     }
     y += ch + rg;
     return { rowIndex, cells };

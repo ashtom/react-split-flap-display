@@ -9,6 +9,8 @@ The package is a standalone extraction of a production split-flap animation patt
 - text displays with fixed cell counts
 - configurable alphabet
 - configurable timing and deceleration
+- hidden columns rendered as empty space within a row
+- imperative per-line updates that animate one line (or an atomic batch) at a time
 - optional icon slot inside a chosen row/cell
 - CSS variables for sizing, color, borders, and physical flap styling
 - a pluggable rendering backend (DOM, 2D canvas, or WebGL) that keeps large boards at 60fps
@@ -64,6 +66,72 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
 Use `textAlign="left"` or `textAlign="right"` to keep text flush to an edge, or set `textAlign` per row in a row config.
 
 `rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
+
+## Hidden Columns
+
+`hiddenColumns` renders one or more columns as empty space (about 70% of a digit's
+width) instead of a flap card. A hidden column **still consumes a character** of
+the row's value, so the string positions stay aligned with the visible cells.
+
+```tsx
+<SplitFlapDisplay
+  rows={[{ value: "abcde", length: 5, hiddenColumns: [2] }]}
+/>
+```
+
+With column `2` hidden, `"abcde"` shows `ab` then a gap then `de` — the `c` falls
+into the hidden column and is not drawn. The row `length`/`digitCount` must
+include the hidden columns, and out-of-range indices are ignored. Set
+`hiddenColumns` per row in a row config, or at the top level to apply it to every
+row. The gap width follows the `--rsf-hidden-width` CSS variable (default
+`calc(var(--rsf-cell-width) * 0.7)`).
+
+## Imperative Line Updates
+
+For displays you drive over time, grab a ref and push values into individual
+lines. The component animates **only the line(s) you change** and leaves the rest
+untouched. Values are fitted to each line's fixed width — text that is too long is
+cut off rather than wrapped onto another line.
+
+```tsx
+import { useRef } from "react";
+import { SplitFlapDisplay, type SplitFlapDisplayHandle } from "react-split-flap";
+
+function Board() {
+  const board = useRef<SplitFlapDisplayHandle>(null);
+
+  return (
+    <>
+      <SplitFlapDisplay
+        ref={board}
+        rows={[
+          { value: "", length: 16 },
+          { value: "", length: 16 },
+          { value: "", length: 16 },
+        ]}
+      />
+      <button onClick={() => board.current?.setLine(1, "GATE A12 — ON TIME")}>
+        Update one line
+      </button>
+    </>
+  );
+}
+```
+
+`setLine(line, value)` rolls a single line. `setLines(updates)` applies several
+line updates as **one atomic batch**, so they all animate together like a single
+committed transaction instead of line-by-line:
+
+```tsx
+board.current?.setLines([
+  { line: 0, value: "DEPARTURES" },
+  { line: 1, value: "BERLIN  09:45" },
+  { line: 2, value: "PARIS   10:20" },
+]);
+```
+
+Imperatively-set values take precedence over the matching `rows`/`value` prop for
+that line until they are changed again.
 
 ## Icon Slot
 

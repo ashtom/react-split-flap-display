@@ -1,8 +1,11 @@
 import {
   type CSSProperties,
+  type ForwardedRef,
   type ReactNode,
+  forwardRef,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -64,6 +67,13 @@ export type SplitFlapRowConfig = {
   alphabet?: AlphabetInput;
   className?: string;
   digitCount?: number;
+  /**
+   * Column indices (0-based) that render as empty space instead of a flap card.
+   * A hidden column still consumes a character of the row's value: with
+   * `value="abcde"` and `hiddenColumns={[2]}`, only "ab" and "de" are shown.
+   * The row `length`/`digitCount` must include the hidden columns.
+   */
+  hiddenColumns?: number[];
   length?: number;
   max?: number;
   min?: number;
@@ -82,6 +92,8 @@ export type SplitFlapDisplayProps = {
   ariaLabel?: string;
   className?: string;
   digitCount?: number;
+  /** Default hidden column indices applied to every row (see `SplitFlapRowConfig.hiddenColumns`). */
+  hiddenColumns?: number[];
   icon?: ReactNode;
   iconPlacement?: SplitFlapIconPlacement | null;
   onAnimationComplete?: () => void;
@@ -94,6 +106,32 @@ export type SplitFlapDisplayProps = {
   textAlign?: SplitFlapTextAlign;
   timing?: Partial<SplitFlapTiming>;
   visibilityThreshold?: number;
+};
+
+/**
+ * One row update for the imperative API: which line (row index) to change and
+ * the value to roll it to. The value is fitted to the line's fixed width — it
+ * is truncated (cut off, never wrapped) rather than widening the line.
+ */
+export type SplitFlapLineUpdate = {
+  line: number;
+  value: string | number;
+};
+
+/**
+ * Imperative handle exposed via a ref on `SplitFlapDisplay`. Use it to drive
+ * individual lines without re-rendering the whole board from props.
+ *
+ * - `setLine` rolls a single line to a new value; only that line animates.
+ * - `setLines` applies several line updates as one atomic batch so they all
+ *   animate together, like a single committed transaction.
+ *
+ * Imperatively-set values take precedence over the matching `rows`/`value` prop
+ * for that line until they are changed again.
+ */
+export type SplitFlapDisplayHandle = {
+  setLine: (line: number, value: string | number) => void;
+  setLines: (updates: SplitFlapLineUpdate[]) => void;
 };
 
 type CellRefs = {
@@ -198,15 +236,40 @@ function rowConfigFrom(value: string | number | SplitFlapRowConfig): SplitFlapRo
   return { value };
 }
 
+/** Sorts, dedupes, and drops out-of-range hidden column indices for a row. */
+function normalizeHiddenColumns(input: number[] | undefined, digitCount: number): number[] {
+  if (!input || input.length === 0) return [];
+  const seen = new Set<number>();
+  const result: number[] = [];
+  for (const raw of input) {
+    const index = Math.trunc(raw);
+    if (index < 0 || index >= digitCount || seen.has(index)) continue;
+    seen.add(index);
+    result.push(index);
+  }
+  return result.sort((a, b) => a - b);
+}
+
+/**
+ * Accessible text for a row. Hidden columns are rendered as visual gaps, so the
+ * character they consume is reported as a space rather than read aloud.
+ */
+function labelForRow(row: NormalizedRow): string {
+  if (row.hiddenColumns.length === 0) return row.value;
+  const hidden = new Set(row.hiddenColumns);
+  return Array.from(row.value).map((char, index) => (hidden.has(index) ? " " : char)).join("");
+}
+
 function normalizeRows({
   alphabet,
   digitCount,
+  hiddenColumns,
   padChar,
   rollEvenWhenSettled,
   rows,
   textAlign,
   value,
-}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
+}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "hiddenColumns" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
   const sourceRows = rows && rows.length > 0 ? rows : [value ?? ""];
   const defaultPad = padChar ?? DEFAULT_PAD_CHAR;
   const defaultAlphabet = normalizeAlphabet(alphabet ?? DEFAULT_ALPHABET, defaultPad);
@@ -225,11 +288,13 @@ function normalizeRows({
         padChar: rowPad === DEFAULT_PAD_CHAR ? "0" : rowPad,
       })
       : fitSplitFlapText(String(config.value), rowLength, rowPad, rowTextAlign);
+    const rowDigits = Array.from(formatted).length;
 
     return {
       alphabet: rowAlphabet,
       className: config.className,
-      digitCount: Array.from(formatted).length,
+      digitCount: rowDigits,
+      hiddenColumns: normalizeHiddenColumns(config.hiddenColumns ?? hiddenColumns, rowDigits),
       padChar: rowPad,
       rollEvenWhenSettled: config.rollEvenWhenSettled ?? rollEvenWhenSettled ?? false,
       startDelayMs: config.startDelayMs ?? 0,
@@ -418,6 +483,7 @@ function SplitFlapRow({
     settledValueRef.current = finalValue;
     const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
     hasLaunchedRef.current = true;
+    const hidden = row.hiddenColumns.length > 0 ? new Set(row.hiddenColumns) : null;
 
     if (denseRowTimeline) {
       const batches = new Map<number, {
@@ -437,6 +503,7 @@ function SplitFlapRow({
       let latestCompletionMs = 0;
 
       for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
+        if (hidden?.has(digitIndex)) continue;
         const prevChar = prevValue[digitIndex] ?? row.padChar;
         const targetChar = finalValue[digitIndex] ?? row.padChar;
         if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
@@ -495,6 +562,7 @@ function SplitFlapRow({
     let latestCompletionMs = 0;
 
     for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
+      if (hidden?.has(digitIndex)) continue;
       const prevChar = prevValue[digitIndex] ?? row.padChar;
       const targetChar = finalValue[digitIndex] ?? row.padChar;
       if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
@@ -565,6 +633,7 @@ function SplitFlapRow({
     visible,
   ]);
 
+  const hiddenSet = new Set(row.hiddenColumns);
   return (
     <div
       ref={rootRef}
@@ -573,6 +642,16 @@ function SplitFlapRow({
       data-rsf-text-align={row.textAlign}
     >
       {Array.from({ length: row.digitCount }, (_, index) => {
+        if (hiddenSet.has(index)) {
+          return (
+            <span
+              aria-hidden="true"
+              className="rsf-cell-hidden"
+              data-rsf-hidden="true"
+              key={`${rowIndex}-${index}-${row.digitCount}`}
+            />
+          );
+        }
         const showIcon = Boolean(icon && index === iconCellIndex);
         return (
           <span aria-hidden="true" className="rsf-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
@@ -599,13 +678,14 @@ function SplitFlapRow({
   );
 }
 
-export function SplitFlapDisplay({
+function SplitFlapDisplayImpl({
   alphabet,
   animate = true,
   animationKey = 0,
   ariaLabel,
   className,
   digitCount,
+  hiddenColumns,
   icon,
   iconPlacement = null,
   onAnimationComplete,
@@ -620,11 +700,48 @@ export function SplitFlapDisplay({
   timing,
   value = "",
   visibilityThreshold = 0.35,
-}: SplitFlapDisplayProps) {
+}: SplitFlapDisplayProps, ref: ForwardedRef<SplitFlapDisplayHandle>) {
   const normalizedRows = useMemo(
-    () => normalizeRows({ alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value }),
-    [alphabet, digitCount, padChar, rollEvenWhenSettled, rows, textAlign, value],
+    () => normalizeRows({ alphabet, digitCount, hiddenColumns, padChar, rollEvenWhenSettled, rows, textAlign, value }),
+    [alphabet, digitCount, hiddenColumns, padChar, rollEvenWhenSettled, rows, textAlign, value],
   );
+
+  // Values pushed through the imperative handle, keyed by line (row) index. They
+  // override the matching prop-derived row until changed, so a `setLine` call
+  // re-animates only that line rather than the whole board.
+  const [lineOverrides, setLineOverrides] = useState<Map<number, string | number>>(() => new Map());
+
+  useImperativeHandle(ref, () => ({
+    setLine(line, lineValue) {
+      setLineOverrides((prev) => new Map(prev).set(line, lineValue));
+    },
+    setLines(updates) {
+      // One state update commits every line at once, so the batch animates
+      // together like a single transaction instead of line-by-line.
+      setLineOverrides((prev) => {
+        const next = new Map(prev);
+        for (const update of updates) next.set(update.line, update.value);
+        return next;
+      });
+    },
+  }), []);
+
+  const effectiveRows = useMemo(() => {
+    if (lineOverrides.size === 0) return normalizedRows;
+    return normalizedRows.map((row, index) => {
+      if (!lineOverrides.has(index)) return row;
+      const override = lineOverrides.get(index)!;
+      // Fit the override to the line's fixed width: cut off overflow rather than
+      // letting the text wrap onto another line.
+      const fitted = typeof override === "number"
+        ? formatSplitFlapNumber(override, row.digitCount, {
+          padChar: row.padChar === DEFAULT_PAD_CHAR ? "0" : row.padChar,
+        })
+        : fitSplitFlapText(String(override), row.digitCount, row.padChar, row.textAlign);
+      return { ...row, value: fitted };
+    });
+  }, [normalizedRows, lineOverrides]);
+
   const resolvedTiming = useMemo(() => {
     const baseTiming = normalizeTiming(timing);
     if (timing?.rowStaggerMs !== undefined) return baseTiming;
@@ -634,19 +751,19 @@ export function SplitFlapDisplay({
     };
   }, [normalizedRows, timing]);
   const completeRowsRef = useRef(new Set<number>());
-  const label = ariaLabel ?? normalizedRows.map((row) => row.value).join("\n");
+  const label = ariaLabel ?? effectiveRows.map(labelForRow).join("\n");
   const denseRowTimeline = renderer === "dom-batched";
 
   useEffect(() => {
     completeRowsRef.current = new Set();
-  }, [animationKey, normalizedRows]);
+  }, [animationKey, effectiveRows]);
 
   const handleRowComplete = useCallback((rowIndex: number) => {
     completeRowsRef.current.add(rowIndex);
-    if (completeRowsRef.current.size >= normalizedRows.length) {
+    if (completeRowsRef.current.size >= effectiveRows.length) {
       onAnimationComplete?.();
     }
-  }, [normalizedRows.length, onAnimationComplete]);
+  }, [effectiveRows.length, onAnimationComplete]);
 
   if (renderer === "canvas" || renderer === "webgl") {
     const ImperativeRenderer = renderer === "webgl" ? WebglSplitFlap : CanvasSplitFlap;
@@ -660,7 +777,7 @@ export function SplitFlapDisplay({
         iconPlacement={iconPlacement}
         onAnimationComplete={onAnimationComplete}
         renderer={renderer}
-        rows={normalizedRows}
+        rows={effectiveRows}
         startWhenVisible={startWhenVisible}
         style={style}
         timing={resolvedTiming}
@@ -677,7 +794,7 @@ export function SplitFlapDisplay({
       role="img"
       style={style}
     >
-      {normalizedRows.map((row, rowIndex) => {
+      {effectiveRows.map((row, rowIndex) => {
         const placement = iconPlacement && (iconPlacement.rowIndex ?? 0) === rowIndex
           ? iconPlacement
           : null;
@@ -703,3 +820,6 @@ export function SplitFlapDisplay({
     </div>
   );
 }
+
+export const SplitFlapDisplay = forwardRef(SplitFlapDisplayImpl);
+SplitFlapDisplay.displayName = "SplitFlapDisplay";

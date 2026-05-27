@@ -33,3 +33,10 @@ test("alphabetWithIcon inserts the icon before the requested character", () => {
   assert.deepEqual(alphabetWithIcon(alphabet, "0"), [" ", "A", "B", "C", ICON_SENTINEL, "0", "1", "2"]);
   assert.equal(charIndex(ICON_SENTINEL, alphabetWithIcon(alphabet, "0")), 4);
 });
+
+test("DEFAULT_ALPHABET ends with the period and colon glyphs", () => {
+  assert.ok(DEFAULT_ALPHABET.endsWith(".:"), "'.' and ':' are appended at the end");
+  const normalized = normalizeAlphabet(DEFAULT_ALPHABET);
+  assert.ok(normalized.includes("."));
+  assert.ok(normalized.includes(":"));
+});

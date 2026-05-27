@@ -2,8 +2,10 @@ import "./styles.css";
 
 export {
   SplitFlapDisplay,
+  type SplitFlapDisplayHandle,
   type SplitFlapDisplayProps,
   type SplitFlapIconPlacement,
+  type SplitFlapLineUpdate,
   type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTiming,
@@ -21,6 +23,7 @@ export {
   type CellRect,
   type FoldPiece,
   type RowLayout,
+  HIDDEN_COLUMN_WIDTH_RATIO,
   foldPieces,
   layoutBoard,
 } from "./renderer/scene";

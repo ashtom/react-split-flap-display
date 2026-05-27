@@ -244,7 +244,7 @@ function WebglBoard(props: ImperativeRendererProps) {
     for (const cell of frame.cells) {
       const rowLayout = layout.rows[cell.rowIndex];
       const rect = rowLayout?.cells[cell.cellIndex];
-      if (!rect) continue;
+      if (!rect || rect.hidden) continue;
       const visual = sampleCell(cell.timeline, frame.elapsedMs);
       if (!visual.flapping) {
         const entry = map.get(visual.char);

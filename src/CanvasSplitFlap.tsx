@@ -93,7 +93,7 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     for (const cell of frame.cells) {
       const rowLayout = layout.rows[cell.rowIndex];
       const rect = rowLayout?.cells[cell.cellIndex];
-      if (!rect) continue;
+      if (!rect || rect.hidden) continue;
       const visual = sampleCell(cell.timeline, frame.elapsedMs);
       const key = `${cell.rowIndex}:${cell.cellIndex}`;
       const sig = visualSignature(visual);

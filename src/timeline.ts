@@ -15,6 +15,8 @@ export type NormalizedRow = {
   alphabet: string[];
   className?: string;
   digitCount: number;
+  /** Column indices (0-based) rendered as empty space instead of a flap card. */
+  hiddenColumns: number[];
   padChar: string;
   rollEvenWhenSettled: boolean;
   startDelayMs: number;

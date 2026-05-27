@@ -1,6 +1,7 @@
 .rsf-display {
   --rsf-cell-width: 1.067em;
   --rsf-cell-height: 1.333em;
+  --rsf-hidden-width: calc(var(--rsf-cell-width) * 0.7);
   --rsf-gap: 0.25em;
   --rsf-radius: 0.25rem;
   --rsf-perspective: 4.8em;
@@ -48,6 +49,14 @@
   isolation: isolate;
   perspective: var(--rsf-perspective);
   transform-style: preserve-3d;
+}
+
+/* A hidden column: reserves empty space (no card) so visible cells stay aligned. */
+.rsf-cell-hidden {
+  display: block;
+  flex: none;
+  width: var(--rsf-hidden-width);
+  height: var(--rsf-cell-height);
 }
 
 .rsf-cell::after {

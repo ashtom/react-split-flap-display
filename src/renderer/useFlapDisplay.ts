@@ -118,7 +118,9 @@ export function useFlapDisplay(
     rows.forEach((row, rowIndex) => {
       const prev = prevSource[rowIndex] ?? "";
       const target = finalValues[rowIndex] ?? "";
+      const hidden = (row.hiddenColumns ?? []).length ? new Set(row.hiddenColumns) : null;
       for (let cellIndex = 0; cellIndex < row.digitCount; cellIndex++) {
+        if (hidden?.has(cellIndex)) continue;
         const prevChar = prev[cellIndex] ?? row.padChar;
         const targetChar = target[cellIndex] ?? row.padChar;
         const startDelay = launchDelay
