@@ -11,7 +11,7 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
    - Keep row timing, digit staggering, icon pauses, and completion behavior unchanged.
 
 2. Remove forced layout from flip restarts.
-   - `triggerFlip()` currently forces layout with `offsetWidth` before adding animation classes back.
+   - `triggerFlap()` currently forces layout with `offsetWidth` before adding animation classes back.
    - Replace that with a restart strategy that separates class removal and class addition across frame phases or uses animation identifiers.
 
 3. Spread large board work across row batches.

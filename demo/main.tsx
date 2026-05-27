@@ -185,10 +185,10 @@ function Demo() {
 
     const updateBounds = () => {
       const styles = getComputedStyle(element);
-      const display = element.querySelector<HTMLElement>(".rff-display");
+      const display = element.querySelector<HTMLElement>(".rsf-display");
       const width = element.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
       if (display) {
-        const gap = parseFloat(getComputedStyle(display).getPropertyValue("--rff-gap"));
+        const gap = parseFloat(getComputedStyle(display).getPropertyValue("--rsf-gap"));
         if (Number.isFinite(gap)) setDisplayGapEm(gap);
       }
       setDisplayWidth(Math.max(width, 0));
@@ -246,7 +246,7 @@ function Demo() {
     <main className="app-shell" data-theme={theme}>
       <header className="app-header">
         <div>
-          <p className="eyebrow">React Flip Flap</p>
+          <p className="eyebrow">React Split Flap</p>
           <h1>Split-flap display configurator</h1>
         </div>
         <div className="header-actions">

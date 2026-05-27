@@ -103,11 +103,11 @@ test("sampleCell is static before the first tick and after settle", () => {
     timing: TIMING,
   });
   const before = sampleCell(plan, 0);
-  assert.equal(before.flipping, false);
+  assert.equal(before.flapping, false);
   assert.equal(before.char, " ");
 
   const after = sampleCell(plan, plan.settleMs + 10);
-  assert.equal(after.flipping, false);
+  assert.equal(after.flapping, false);
   assert.equal(after.char, "C");
 });
 
@@ -123,7 +123,7 @@ test("sampleCell reports an in-progress flip with bounded progress", () => {
   });
   const firstTick = plan.ticks[0];
   const mid = sampleCell(plan, firstTick.dueMs + firstTick.animationMs / 2);
-  assert.equal(mid.flipping, true);
+  assert.equal(mid.flapping, true);
   assert.equal(mid.fromChar, " ");
   assert.equal(mid.toChar, "A");
   assert.ok(mid.progress > 0 && mid.progress < 1);
@@ -145,7 +145,7 @@ test("sampleCell holds the settled char between ticks (icon pause)", () => {
   const iconTick = plan.ticks.find((t) => t.toChar === ICON_SENTINEL);
   // Just after the icon flip finishes there is a long pause showing the icon.
   const duringPause = sampleCell(plan, iconTick.dueMs + iconTick.animationMs + 10);
-  assert.equal(duringPause.flipping, false);
+  assert.equal(duringPause.flapping, false);
   assert.equal(duringPause.char, ICON_SENTINEL);
 });
 
@@ -161,6 +161,6 @@ test("sampleCell returns the final char when nothing animates", () => {
   });
   assert.equal(plan.ticks.length, 0);
   const visual = sampleCell(plan, 0);
-  assert.equal(visual.flipping, false);
+  assert.equal(visual.flapping, false);
   assert.equal(visual.char, "A");
 });

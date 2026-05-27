@@ -11,7 +11,7 @@ import {
   visualSignature,
 } from "./renderer/scene";
 import { rasterizeSvgIcon } from "./renderer/icon";
-import { type BoardFrame, useFlipBoard } from "./renderer/useFlipBoard";
+import { type BoardFrame, useFlapDisplay } from "./renderer/useFlapDisplay";
 import type { ImperativeRendererProps } from "./renderer/types";
 
 /**
@@ -105,7 +105,7 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     }
   }, [getSprite]);
 
-  const { redraw } = useFlipBoard(
+  const { redraw } = useFlapDisplay(
     {
       rows,
       timing,
@@ -213,12 +213,12 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     <div
       ref={wrapperRef}
       aria-label={ariaLabel}
-      className={["rff-display", className].filter(Boolean).join(" ")}
-      data-rff-renderer={renderer}
+      className={["rsf-display", className].filter(Boolean).join(" ")}
+      data-rsf-renderer={renderer}
       role="img"
       style={style}
     >
-      <canvas ref={canvasRef} aria-hidden="true" className="rff-canvas" style={{ display: "block" }} />
+      <canvas ref={canvasRef} aria-hidden="true" className="rsf-canvas" style={{ display: "block" }} />
       {hasIcon ? (
         <div
           ref={iconHostRef}

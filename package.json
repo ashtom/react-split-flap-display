@@ -1,5 +1,5 @@
 {
-  "name": "react-flip-flap",
+  "name": "react-split-flap",
   "version": "0.1.0",
   "description": "Configurable split-flap display components for React.",
   "type": "module",

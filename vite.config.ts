@@ -11,7 +11,7 @@ export default defineConfig({
       entry: resolve(__dirname, "src/index.ts"),
       fileName: (format) => format === "cjs" ? "index.cjs" : "index.js",
       formats: ["es", "cjs"],
-      name: "ReactFlipFlap",
+      name: "ReactSplitFlap",
     },
     rollupOptions: {
       external: ["react", "react/jsx-runtime"],
