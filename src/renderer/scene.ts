@@ -8,6 +8,8 @@ export type BoardTheme = {
   fontWeight: string;
   faceBg: string;
   faceColor: string;
+  highlightBg: string;
+  highlightColor: string;
   border: string;
   borderSubtle: string;
   seam: string;
@@ -20,7 +22,7 @@ export type BoardTheme = {
   rowGapPx: number;
 };
 
-export type CellRect = { x: number; y: number; w: number; h: number; hidden?: boolean };
+export type CellRect = { x: number; y: number; w: number; h: number; hidden?: boolean; highlight?: boolean };
 export type RowLayout = { rowIndex: number; cells: CellRect[] };
 export type BoardLayout = { width: number; height: number; rows: RowLayout[] };
 
@@ -34,6 +36,8 @@ export const HIDDEN_COLUMN_WIDTH_RATIO = 0.7;
 const FALLBACK = {
   faceBg: "#f7f7f2",
   faceColor: "#191919",
+  highlightBg: "#f5c518",
+  highlightColor: "#191919",
   border: "rgba(0,0,0,0.22)",
   borderSubtle: "rgba(0,0,0,0.14)",
   seam: "#d7d7d7",
@@ -80,6 +84,8 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
     fontWeight: cs.fontWeight || FALLBACK.fontWeight,
     faceBg: prop("--rsf-face-bg", FALLBACK.faceBg),
     faceColor: cs.color || prop("--rsf-face-color", FALLBACK.faceColor),
+    highlightBg: prop("--rsf-highlight-bg", FALLBACK.highlightBg),
+    highlightColor: prop("--rsf-highlight-color", FALLBACK.highlightColor),
     border: prop("--rsf-border", FALLBACK.border),
     borderSubtle: prop("--rsf-border-subtle", FALLBACK.borderSubtle),
     seam: prop("--rsf-seam", FALLBACK.seam),
@@ -111,6 +117,7 @@ export function layoutBoard(rows: NormalizedRow[], theme: BoardTheme): BoardLayo
   let y = 0;
   const laidOut: RowLayout[] = rows.map((row, rowIndex) => {
     const hidden = hiddenSets[rowIndex]!;
+    const highlight = new Set(row.highlightColumns ?? []);
     const rw = rowWidth(row, hidden);
     const align = row.textAlign ?? "center";
     const startX = align === "left" ? 0 : align === "right" ? width - rw : (width - rw) / 2;
@@ -119,7 +126,7 @@ export function layoutBoard(rows: NormalizedRow[], theme: BoardTheme): BoardLayo
     for (let i = 0; i < row.digitCount; i++) {
       const isHidden = hidden.has(i);
       const w = colWidth(hidden, i);
-      cells.push({ x, y, w, h: ch, hidden: isHidden });
+      cells.push({ x, y, w, h: ch, hidden: isHidden, highlight: highlight.has(i) });
       x += w + cg;
     }
     y += ch + rg;
@@ -265,14 +272,15 @@ export function drawCellVisual(
   ctx: CanvasRenderingContext2D,
   rect: CellRect,
   visual: CellVisual,
-  getSprite: (char: string) => SpriteCanvas,
+  getSprite: (char: string, highlighted: boolean) => SpriteCanvas,
 ) {
+  const highlighted = rect.highlight ?? false;
   if (!visual.flapping) {
-    drawPiece(ctx, rect, getSprite(visual.char), { source: "char", portion: "full", scaleY: 1, pivot: "top" });
+    drawPiece(ctx, rect, getSprite(visual.char, highlighted), { source: "char", portion: "full", scaleY: 1, pivot: "top" });
     return;
   }
-  const fromSprite = getSprite(visual.fromChar);
-  const toSprite = getSprite(visual.toChar);
+  const fromSprite = getSprite(visual.fromChar, highlighted);
+  const toSprite = getSprite(visual.toChar, highlighted);
   for (const piece of foldPieces(visual.progress)) {
     drawPiece(ctx, rect, piece.source === "to" ? toSprite : fromSprite, piece);
   }

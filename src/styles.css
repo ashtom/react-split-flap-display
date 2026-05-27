@@ -3,10 +3,13 @@
   --rsf-cell-height: 1.333em;
   --rsf-hidden-width: calc(var(--rsf-cell-width) * 0.7);
   --rsf-gap: 0.25em;
+  --rsf-row-gap: 0.18em;
   --rsf-radius: 0.25rem;
   --rsf-perspective: 4.8em;
   --rsf-face-bg: #f7f7f2;
   --rsf-face-color: #191919;
+  --rsf-highlight-bg: #f5c518;
+  --rsf-highlight-color: #191919;
   --rsf-border: rgb(0 0 0 / 0.22);
   --rsf-border-subtle: rgb(0 0 0 / 0.14);
   --rsf-seam: #d7d7d7;
@@ -16,7 +19,7 @@
 
   display: inline-flex;
   flex-direction: column;
-  gap: 0.18em;
+  gap: var(--rsf-row-gap);
   color: var(--rsf-face-color);
   font-family: ui-monospace, SFMono-Regular, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-weight: 700;
@@ -127,6 +130,13 @@
 
 .rsf-face[data-rsf-icon="true"] .rsf-icon {
   display: block;
+}
+
+/* Highlighted columns (e.g. a delayed flight) recolor their faces. Only the
+ * background color is overridden so the bottom/next-half gradients survive. */
+.rsf-cell[data-rsf-highlight="true"] .rsf-face {
+  background-color: var(--rsf-highlight-bg);
+  color: var(--rsf-highlight-color);
 }
 
 .rsf-face-top,

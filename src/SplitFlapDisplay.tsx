@@ -74,6 +74,12 @@ export type SplitFlapRowConfig = {
    * The row `length`/`digitCount` must include the hidden columns.
    */
   hiddenColumns?: number[];
+  /**
+   * Column indices (0-based) painted with the highlight theme — yellow by
+   * default — to flag something like a delayed flight. Themeable via the
+   * `--rsf-highlight-bg` and `--rsf-highlight-color` CSS variables.
+   */
+  highlightColumns?: number[];
   length?: number;
   max?: number;
   min?: number;
@@ -94,6 +100,8 @@ export type SplitFlapDisplayProps = {
   digitCount?: number;
   /** Default hidden column indices applied to every row (see `SplitFlapRowConfig.hiddenColumns`). */
   hiddenColumns?: number[];
+  /** Default highlight column indices applied to every row (see `SplitFlapRowConfig.highlightColumns`). */
+  highlightColumns?: number[];
   icon?: ReactNode;
   iconPlacement?: SplitFlapIconPlacement | null;
   onAnimationComplete?: () => void;
@@ -236,8 +244,8 @@ function rowConfigFrom(value: string | number | SplitFlapRowConfig): SplitFlapRo
   return { value };
 }
 
-/** Sorts, dedupes, and drops out-of-range hidden column indices for a row. */
-function normalizeHiddenColumns(input: number[] | undefined, digitCount: number): number[] {
+/** Sorts, dedupes, and drops out-of-range column indices for a row. */
+function normalizeColumnIndices(input: number[] | undefined, digitCount: number): number[] {
   if (!input || input.length === 0) return [];
   const seen = new Set<number>();
   const result: number[] = [];
@@ -264,12 +272,13 @@ function normalizeRows({
   alphabet,
   digitCount,
   hiddenColumns,
+  highlightColumns,
   padChar,
   rollEvenWhenSettled,
   rows,
   textAlign,
   value,
-}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "hiddenColumns" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
+}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "hiddenColumns" | "highlightColumns" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
   const sourceRows = rows && rows.length > 0 ? rows : [value ?? ""];
   const defaultPad = padChar ?? DEFAULT_PAD_CHAR;
   const defaultAlphabet = normalizeAlphabet(alphabet ?? DEFAULT_ALPHABET, defaultPad);
@@ -294,7 +303,8 @@ function normalizeRows({
       alphabet: rowAlphabet,
       className: config.className,
       digitCount: rowDigits,
-      hiddenColumns: normalizeHiddenColumns(config.hiddenColumns ?? hiddenColumns, rowDigits),
+      hiddenColumns: normalizeColumnIndices(config.hiddenColumns ?? hiddenColumns, rowDigits),
+      highlightColumns: normalizeColumnIndices(config.highlightColumns ?? highlightColumns, rowDigits),
       padChar: rowPad,
       rollEvenWhenSettled: config.rollEvenWhenSettled ?? rollEvenWhenSettled ?? false,
       startDelayMs: config.startDelayMs ?? 0,
@@ -634,6 +644,7 @@ function SplitFlapRow({
   ]);
 
   const hiddenSet = new Set(row.hiddenColumns);
+  const highlightSet = new Set(row.highlightColumns);
   return (
     <div
       ref={rootRef}
@@ -654,7 +665,12 @@ function SplitFlapRow({
         }
         const showIcon = Boolean(icon && index === iconCellIndex);
         return (
-          <span aria-hidden="true" className="rsf-cell" key={`${rowIndex}-${index}-${row.digitCount}`}>
+          <span
+            aria-hidden="true"
+            className="rsf-cell"
+            data-rsf-highlight={highlightSet.has(index) ? "true" : undefined}
+            key={`${rowIndex}-${index}-${row.digitCount}`}
+          >
             <span className="rsf-face rsf-face-top" ref={(node) => { cellAt(index).topFace = node; }}>
               <span ref={(node) => { cellAt(index).topText = node; }} />
               {showIcon ? <span className="rsf-icon">{icon}</span> : null}
@@ -686,6 +702,7 @@ function SplitFlapDisplayImpl({
   className,
   digitCount,
   hiddenColumns,
+  highlightColumns,
   icon,
   iconPlacement = null,
   onAnimationComplete,
@@ -702,8 +719,8 @@ function SplitFlapDisplayImpl({
   visibilityThreshold = 0.35,
 }: SplitFlapDisplayProps, ref: ForwardedRef<SplitFlapDisplayHandle>) {
   const normalizedRows = useMemo(
-    () => normalizeRows({ alphabet, digitCount, hiddenColumns, padChar, rollEvenWhenSettled, rows, textAlign, value }),
-    [alphabet, digitCount, hiddenColumns, padChar, rollEvenWhenSettled, rows, textAlign, value],
+    () => normalizeRows({ alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value }),
+    [alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value],
   );
 
   // Values pushed through the imperative handle, keyed by line (row) index. They

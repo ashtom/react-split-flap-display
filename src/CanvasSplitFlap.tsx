@@ -64,13 +64,19 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
     [hasIcon, iconRowIndex, iconCellIndex, iconBeforeChar],
   );
 
-  const getSprite = useCallback((char: string) => {
+  const getSprite = useCallback((char: string, highlighted: boolean) => {
     const theme = themeRef.current!;
     const cache = spritesRef.current;
-    let sprite = cache.get(char);
+    // Highlighted cells bake a yellow-themed sprite, cached under a separate key
+    // (a control-char prefix that can't collide with a real glyph).
+    const key = highlighted ? `\u0000${char}` : char;
+    let sprite = cache.get(key);
     if (!sprite) {
-      sprite = createCardSprite(char, theme, iconImageRef.current, dprRef.current);
-      cache.set(char, sprite);
+      const cardTheme = highlighted
+        ? { ...theme, faceBg: theme.highlightBg, faceColor: theme.highlightColor }
+        : theme;
+      sprite = createCardSprite(char, cardTheme, iconImageRef.current, dprRef.current);
+      cache.set(key, sprite);
     }
     return sprite;
   }, []);
@@ -164,10 +170,13 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
       theme.fontPx,
       theme.faceBg,
       theme.faceColor,
+      theme.highlightBg,
+      theme.highlightColor,
       theme.seam,
       theme.border,
       Math.round(layout.width),
       Math.round(layout.height),
+      rows.map((row) => row.highlightColumns.join(",")).join(";"),
     ].join("|");
     if (sig === measureSigRef.current) return false;
     measureSigRef.current = sig;

@@ -73,6 +73,17 @@ test("layoutBoard renders hidden columns as 70%-width gaps that keep their slot"
   assert.equal(layout.width, 290);
 });
 
+test("layoutBoard flags highlighted columns without changing their geometry", () => {
+  const row = { ...rowOf(3, "left"), highlightColumns: [0, 2] };
+  const cells = layoutBoard([row], theme).rows[0].cells;
+  assert.equal(cells[0].highlight, true);
+  assert.equal(cells[1].highlight, false);
+  assert.equal(cells[2].highlight, true);
+  // Highlight only recolors — every cell keeps its full width.
+  assert.equal(cells[0].w, 100);
+  assert.equal(cells[2].w, 100);
+});
+
 test("foldPieces shows the source fully at progress 0", () => {
   const pieces = foldPieces(0);
   // next-full (to), bottom (from, full, scaleY 1), top (from, top half)

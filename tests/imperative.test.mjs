@@ -77,6 +77,20 @@ test("setLine accepts a number and fits it to the line width", () => {
   act(() => root.unmount());
 });
 
+test("highlight columns persist across an imperative line update", () => {
+  const { container, ref, root } = mount({
+    rows: [{ value: "OK", length: 7, highlightColumns: [0, 1] }],
+  });
+  const highlighted = () => container.querySelectorAll('.rsf-cell[data-rsf-highlight="true"]').length;
+  assert.equal(highlighted(), 2);
+
+  act(() => ref.current.setLine(0, "DELAYED"));
+  assert.equal(rowChars(container, 0), "DELAYED");
+  assert.equal(highlighted(), 2, "highlight survives the value change");
+
+  act(() => root.unmount());
+});
+
 test("hidden columns mount as spacers and skip the consumed character", () => {
   const { container, root } = mount({
     rows: [{ value: "abcde", length: 5, hiddenColumns: [2] }],

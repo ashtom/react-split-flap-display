@@ -17,6 +17,8 @@ export type NormalizedRow = {
   digitCount: number;
   /** Column indices (0-based) rendered as empty space instead of a flap card. */
   hiddenColumns: number[];
+  /** Column indices (0-based) recolored with the highlight theme (e.g. delays). */
+  highlightColumns: number[];
   padChar: string;
   rollEvenWhenSettled: boolean;
   startDelayMs: number;

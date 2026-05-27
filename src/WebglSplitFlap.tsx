@@ -118,11 +118,20 @@ function WebglBoard(props: ImperativeRendererProps) {
     if (!gl || !theme) return;
     const dpr = dprRef.current;
     const chars = charSet();
+    // Highlighted cells (e.g. delays) need their own yellow-themed glyph baked
+    // into the atlas, keyed under a NUL prefix that can't collide with a glyph.
+    const hasHighlight = rows.some((row) => row.highlightColumns.length > 0);
+    const highlightTheme = { ...theme, faceBg: theme.highlightBg, faceColor: theme.highlightColor };
+    const entries = chars.map((char) => ({ key: char, char, cardTheme: theme }));
+    if (hasHighlight) {
+      for (const char of chars) entries.push({ key: `\u0000${char}`, char, cardTheme: highlightTheme });
+    }
+
     const sw = Math.max(1, Math.round(theme.cellWidthPx * dpr));
     const sh = Math.max(1, Math.round(theme.cellHeightPx * dpr));
     const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-    const cols = Math.max(1, Math.min(chars.length, Math.floor(maxTex / sw) || 1));
-    const rowsCount = Math.ceil(chars.length / cols);
+    const cols = Math.max(1, Math.min(entries.length, Math.floor(maxTex / sw) || 1));
+    const rowsCount = Math.ceil(entries.length / cols);
     const atlasW = Math.min(maxTex, cols * sw);
     const atlasH = Math.min(maxTex, rowsCount * sh);
 
@@ -141,7 +150,7 @@ function WebglBoard(props: ImperativeRendererProps) {
     if (!ctx) return;
 
     const map = new Map<string, AtlasEntry>();
-    chars.forEach((char, index) => {
+    entries.forEach((entry, index) => {
       const col = index % cols;
       const rowI = Math.floor(index / cols);
       const px = col * sw;
@@ -149,10 +158,10 @@ function WebglBoard(props: ImperativeRendererProps) {
       ctx.save();
       ctx.translate(px, py);
       ctx.scale(dpr, dpr);
-      paintCard(ctx, theme.cellWidthPx, theme.cellHeightPx, char, theme, iconImageRef.current);
+      paintCard(ctx, theme.cellWidthPx, theme.cellHeightPx, entry.char, entry.cardTheme, iconImageRef.current);
       ctx.restore();
       // Half-texel inset avoids bleeding from neighboring atlas cells.
-      map.set(char, {
+      map.set(entry.key, {
         s0: (px + 0.5) / atlasW,
         s1: (px + sw - 0.5) / atlasW,
         vTop: 1 - (py + 0.5) / atlasH,
@@ -175,7 +184,7 @@ function WebglBoard(props: ImperativeRendererProps) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  }, [charSet]);
+  }, [charSet, rows]);
 
   const draw = useCallback((frame: BoardFrame) => {
     const gl = glRef.current;
@@ -245,14 +254,15 @@ function WebglBoard(props: ImperativeRendererProps) {
       const rowLayout = layout.rows[cell.rowIndex];
       const rect = rowLayout?.cells[cell.cellIndex];
       if (!rect || rect.hidden) continue;
+      const atlasKey = (char: string) => (rect.highlight ? `\u0000${char}` : char);
       const visual = sampleCell(cell.timeline, frame.elapsedMs);
       if (!visual.flapping) {
-        const entry = map.get(visual.char);
+        const entry = map.get(atlasKey(visual.char));
         if (entry) emitPiece(rect, entry, "full", 1, "top");
         continue;
       }
-      const fromEntry = map.get(visual.fromChar);
-      const toEntry = map.get(visual.toChar);
+      const fromEntry = map.get(atlasKey(visual.fromChar));
+      const toEntry = map.get(atlasKey(visual.toChar));
       for (const piece of foldPieces(visual.progress)) {
         const entry = piece.source === "to" ? toEntry : fromEntry;
         if (entry) emitPiece(rect, entry, piece.portion, piece.scaleY, piece.pivot);
@@ -363,11 +373,14 @@ function WebglBoard(props: ImperativeRendererProps) {
       theme.fontPx,
       theme.faceBg,
       theme.faceColor,
+      theme.highlightBg,
+      theme.highlightColor,
       theme.seam,
       theme.border,
       Math.round(layout.width),
       Math.round(layout.height),
       charSet().join(""),
+      rows.map((row) => row.highlightColumns.join(",")).join(";"),
       iconImageRef.current ? "icon" : "noicon",
     ].join("|");
     if (sig === measureSigRef.current) return false;

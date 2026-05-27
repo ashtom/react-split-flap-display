@@ -10,6 +10,7 @@ The package is a standalone extraction of a production split-flap animation patt
 - configurable alphabet
 - configurable timing and deceleration
 - hidden columns rendered as empty space within a row
+- highlight columns (e.g. a yellow "delayed" flag) on chosen cells
 - imperative per-line updates that animate one line (or an atomic batch) at a time
 - optional icon slot inside a chosen row/cell
 - CSS variables for sizing, color, borders, and physical flap styling
@@ -85,6 +86,31 @@ include the hidden columns, and out-of-range indices are ignored. Set
 `hiddenColumns` per row in a row config, or at the top level to apply it to every
 row. The gap width follows the `--rsf-hidden-width` CSS variable (default
 `calc(var(--rsf-cell-width) * 0.7)`).
+
+## Highlighted Columns
+
+`highlightColumns` recolors one or more columns — yellow by default — to flag
+something like a delayed flight. The chosen cells still flip and animate
+normally; only their color changes.
+
+```tsx
+<SplitFlapDisplay
+  rows={[{ value: "BERLIN  DELAYED", length: 15, highlightColumns: [8, 9, 10, 11, 12, 13, 14] }]}
+/>
+```
+
+Set `highlightColumns` per row in a row config, or at the top level to apply it
+to every row. The color comes from two CSS variables, so you can match any
+theme (or use it for an on-time green, a boarding color, etc.):
+
+```css
+.my-board {
+  --rsf-highlight-bg: #f5c518;     /* default: amber/yellow */
+  --rsf-highlight-color: #191919;  /* default: dark text */
+}
+```
+
+This works across the DOM, canvas, and WebGL renderers.
 
 ## Imperative Line Updates
 
@@ -186,14 +212,21 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
   font-size: 4rem;
   --rsf-cell-width: 1.067em;
   --rsf-cell-height: 1.333em;
-  --rsf-gap: 0.25em;
+  --rsf-gap: 0.25em;        /* horizontal space between cells */
+  --rsf-row-gap: 0.6em;     /* vertical space between rows */
   --rsf-face-bg: #111;
   --rsf-face-color: #fff;
+  --rsf-highlight-bg: #f5c518;     /* color of highlightColumns cells */
+  --rsf-highlight-color: #191919;
   --rsf-border: rgb(255 255 255 / 0.16);
   --rsf-seam: #050505;
   --rsf-bottom-edge: #050505;
 }
 ```
+
+`--rsf-row-gap` controls the space between rows (default `0.18em`), and the
+canvas/WebGL renderers read it from the resolved styles too, so multi-row boards
+stay aligned across every renderer.
 
 ## Renderers
 

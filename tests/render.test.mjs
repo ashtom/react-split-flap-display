@@ -86,6 +86,17 @@ test("hidden columns render as spacers, not flap cells, and still consume a char
   assert.equal(countMatches(html, /class="rsf-cell-hidden"/g), 1);
 });
 
+test("highlight columns get the highlight data attribute on the DOM renderer", () => {
+  const html = render({
+    renderer: "dom",
+    rows: [{ value: "DELAYED", length: 7, highlightColumns: [0, 1] }],
+    animate: false,
+    startWhenVisible: false,
+  });
+  // Two highlighted cells carry the attribute; the rest omit it.
+  assert.equal(countMatches(html, /data-rsf-highlight="true"/g), 2);
+});
+
 test("hidden columns are reported as a gap in the accessible label", () => {
   // Column 2 ('c') is hidden, so the label reads "ab de" rather than "abcde".
   for (const renderer of ["dom", "canvas"]) {
