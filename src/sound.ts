@@ -69,7 +69,7 @@ export const DEFAULT_FLAP_SOUND_PARAMS: FlapSoundParams = {
 
   frictionGain: 0.16,
   frictionAttackMs: 7,
-  frictionDecayMs: 45,
+  frictionDecayMs: 120,
   frictionHpHz: 240,
   frictionLpHz: 5000,
   frictionMidHz: 1200,
