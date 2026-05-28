@@ -51,23 +51,23 @@ globalThis.window.AudioContext = FakeAudioContext;
 
 const { playFlapClack, primeFlapSound, setFlapSoundParams } = await import("../dist/index.js");
 
-test("primeFlapSound builds one context with a reverb + compressor/limiter bus", () => {
+test("primeFlapSound builds one dry compressor/limiter bus (no reverb)", () => {
   primeFlapSound();
   primeFlapSound();
   assert.equal(calls.created, 1, "one shared AudioContext");
-  assert.equal(calls.convolvers, 1, "one reverb convolver");
+  assert.equal(calls.convolvers, 0, "no reverb (paper flip should be dry)");
   assert.equal(calls.compressors, 2, "a compressor and a limiter");
 });
 
-test("one flip is a multi-layer mechanical event, panned per column", () => {
-  // The synthesis layers each other when their levels are non-zero (the default
-  // preset zeroes most of them, so set them here to exercise the full anatomy).
-  setFlapSoundParams({ tickGain: 0.05, bodyGain: 0.2, edgeGain: 0.13, crispChance: 0 });
+test("one flip layers paper friction + soft landing, panned per column", () => {
+  // Force-deterministic params: friction and landing on, flutter off.
+  setFlapSoundParams({ frictionGain: 0.15, landingGain: 0.1, flutterGain: 0 });
   clock = 1; // advance past any queued slot
   calls.sources = 0; calls.panners = 0; calls.oscillators = 0;
   playFlapClack({ column: 0, columns: 8 });
   assert.equal(calls.panners, 1, "one stereo panner for the flip");
-  assert.ok(calls.sources >= 3, "actuator tick + plastic body + sharp edge, at least");
+  assert.equal(calls.sources, 2, "one friction source + one landing source");
+  assert.equal(calls.oscillators, 0, "no tonal oscillator — the flap is noise-based");
 });
 
 test("a burst fans out into a riffle and is density-capped", () => {

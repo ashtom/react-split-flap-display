@@ -537,34 +537,31 @@ function Demo() {
                 {soundField("Volume", "volume", 0, 3, 0.05)}
                 {soundField("Density", "densityHz", 20, 160, 1)}
                 {soundField("Spread", "panSpread", 0, 0.5, 0.01)}
-                {soundField("Reverb", "reverb", 0, 0.4, 0.01)}
-                {soundField("Low-pass", "lowpassHz", 3000, 16000, 100)}
+                {soundField("Low-pass", "lowpassHz", 2000, 16000, 100)}
                 {soundField("High-pass", "highpassHz", 40, 600, 10)}
               </div>
               <div className="sound-group">
-                <h4>Tick</h4>
-                {soundField("Level", "tickGain", 0, 0.3, 0.005)}
-                {soundField("Freq", "tickHz", 1500, 6000, 50)}
+                <h4>Friction</h4>
+                {soundField("Level", "frictionGain", 0, 0.6, 0.005)}
+                {soundField("Attack ms", "frictionAttackMs", 1, 20, 0.5)}
+                {soundField("Decay ms", "frictionDecayMs", 5, 120, 1)}
+                {soundField("HP Hz", "frictionHpHz", 80, 500, 5)}
+                {soundField("LP Hz", "frictionLpHz", 1500, 8000, 50)}
+                {soundField("Mid Hz", "frictionMidHz", 400, 3000, 25)}
+                {soundField("Mid dB", "frictionMidGainDb", -6, 18, 0.5)}
               </div>
               <div className="sound-group">
-                <h4>Slap</h4>
-                {soundField("Body Hz", "bodyHz", 400, 2500, 10)}
-                {soundField("Body lvl", "bodyGain", 0, 0.6, 0.01)}
-                {soundField("Edge Hz", "edgeHz", 1500, 6000, 50)}
-                {soundField("Edge lvl", "edgeGain", 0, 0.5, 0.01)}
-                {soundField("Crisp lvl", "crispGain", 0, 0.4, 0.005)}
-                {soundField("Crisp %", "crispChance", 0, 1, 0.05)}
+                <h4>Landing</h4>
+                {soundField("Level", "landingGain", 0, 0.4, 0.005)}
+                {soundField("Delay ms", "landingDelayMs", 0, 80, 1)}
+                {soundField("LP Hz", "landingLpHz", 1500, 6000, 50)}
+                {soundField("Attack ms", "landingAttackMs", 0.5, 15, 0.5)}
+                {soundField("Decay ms", "landingDecayMs", 5, 80, 1)}
               </div>
               <div className="sound-group">
-                <h4>Housing</h4>
-                {soundField("Freq", "housingHz", 80, 400, 5)}
-                {soundField("Level", "housingGain", 0, 0.3, 0.005)}
-                {soundField("Chance", "housingChance", 0, 1, 0.05)}
-              </div>
-              <div className="sound-group">
-                <h4>Rattle</h4>
-                {soundField("Level", "rattleGain", 0, 0.4, 0.005)}
-                {soundField("Chance", "rattleChance", 0, 1, 0.05)}
+                <h4>Flutter</h4>
+                {soundField("Level", "flutterGain", 0, 0.3, 0.005)}
+                {soundField("Chance", "flutterChance", 0, 1, 0.05)}
               </div>
             </div>
           </fieldset>

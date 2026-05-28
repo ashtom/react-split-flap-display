@@ -1,26 +1,18 @@
 /**
- * Procedural split-flap board sound (Web Audio, no samples). A real Solari board
- * isn't a single "card flip" — it's a cloud of tiny electromechanical events:
- * many plastic-and-metal flaps snapping past a stop, slightly different each
- * time. Each renderer calls `playFlapClack` once per flip at the real animation
- * time, so the texture already follows the motion (a sparse line ticks gently; a
- * full scramble becomes dense mechanical rain). This module shapes each event.
+ * Procedural split-flap board sound (Web Audio, no samples). The target is a
+ * dry, papery flip — like riffling the edge of a book or a Rolodex — not a
+ * mechanical clack. Each flip is three layers on a pink-noise source:
  *
- * One flip = a short multi-layer mechanical event (~70–120ms):
- *   1. actuator tick   — a faint high "tik" as the flap releases
- *   2. main slap       — the "klak": filtered noise across a plastic body band,
- *                        a sharp edge band, and a crisp high band
- *   3. housing tail    — a quiet low resonance, felt more than heard
- *   4. rattle rebounds — 0–2 tiny bounces after the slap
- * with per-flip random pitch/level/timing so it never sounds looped, and stereo
- * pan by column so a wipe sweeps across the field.
+ *   1. paper friction — soft-attack pink-noise band ("fff"): the page moving
+ *   2. soft landing  — a muted page-on-page tap a moment later
+ *   3. flutter       — 0–2 very quiet papery sub-events for irregularity
  *
- * Flips are queued into slots on the audio clock so a burst in one frame fans
- * out into a riffle, and a look-ahead window caps how many overlap on a packed
- * board. Everything runs through a compressor/limiter so a chorus swells without
- * clipping. Every audible character is a field of `FlapSoundParams`, settable
- * live via `setFlapSoundParams` (the demo wires sliders to these). All entry
- * points are no-ops when Web Audio is unavailable (SSR, tests, older browsers).
+ * Pink noise + a band-limited filter chain + soft envelopes keep the sound
+ * flat and tactile (no metallic ring, no hard click). Flips are scheduled into
+ * slots on the audio clock so bursts fan into a riffle; a light compressor +
+ * limiter let a chorus swell without clipping. All audible character lives in
+ * `FlapSoundParams`, settable live via `setFlapSoundParams` (the demo wires a
+ * slider to each).
  */
 
 /** Tunable knobs for the synthesized flap. All are applied live. */
@@ -31,60 +23,66 @@ export type FlapSoundParams = {
   densityHz: number;
   /** How far edge columns sit off-center in the stereo field (0–0.5). */
   panSpread: number;
-  /** Wet level of the short room reverb (0–0.4). */
-  reverb: number;
   /** Master low-pass cutoff in Hz — lower is duller/softer. */
   lowpassHz: number;
-  /** Master high-pass cutoff in Hz — higher thins the body. */
+  /** Master high-pass cutoff in Hz — removes sub-rumble. */
   highpassHz: number;
-  /** Level of the actuator "tik" transient. */
-  tickGain: number;
-  /** Center frequency of the actuator "tik" (high-pass). */
-  tickHz: number;
-  /** Center frequency of the plastic "body" of the slap. */
-  bodyHz: number;
-  /** Level of the body band. */
-  bodyGain: number;
-  /** Center frequency of the sharp "edge" of the slap. */
-  edgeHz: number;
-  /** Level of the edge band. */
-  edgeGain: number;
-  /** Level of the crisp high "detail" band (0 disables it). */
-  crispGain: number;
-  /** Probability the crisp band is added to a flip (0–1). */
-  crispChance: number;
-  /** Center frequency of the low housing resonance. */
-  housingHz: number;
-  /** Level of the housing resonance (0 disables it). */
-  housingGain: number;
-  /** Probability the housing resonance is added to a flip (0–1). */
-  housingChance: number;
-  /** Starting level of the rattle rebounds (0 disables them). */
-  rattleGain: number;
-  /** Probability of each successive rattle rebound (0–1). */
-  rattleChance: number;
+
+  /** Level of the paper-friction layer (the "fff" body). */
+  frictionGain: number;
+  /** Soft attack of the friction layer in ms. */
+  frictionAttackMs: number;
+  /** Decay of the friction layer in ms. */
+  frictionDecayMs: number;
+  /** Low cut of the friction band — keeps it from being boomy. */
+  frictionHpHz: number;
+  /** High cut of the friction band — keeps it from being bright. */
+  frictionLpHz: number;
+  /** Center of the broad midrange "paper" emphasis inside the friction band. */
+  frictionMidHz: number;
+  /** Boost (dB) of the midrange emphasis. */
+  frictionMidGainDb: number;
+
+  /** Level of the soft "thup" landing a moment after the friction. */
+  landingGain: number;
+  /** Delay (ms) from flip start to the landing. */
+  landingDelayMs: number;
+  /** Low-pass cutoff of the landing — keeps it dull/dry. */
+  landingLpHz: number;
+  /** Attack of the landing envelope in ms. */
+  landingAttackMs: number;
+  /** Decay of the landing envelope in ms. */
+  landingDecayMs: number;
+
+  /** Level of each tiny papery flutter sub-event. */
+  flutterGain: number;
+  /** Probability of each successive flutter (0–1; up to two per flip). */
+  flutterChance: number;
 };
 
 export const DEFAULT_FLAP_SOUND_PARAMS: FlapSoundParams = {
-  volume: 1.4,
-  densityHz: 72,
+  volume: 1.2,
+  densityHz: 70,
   panSpread: 0.32,
-  reverb: 0.06,
-  lowpassHz: 11500,
+  lowpassHz: 7000,
   highpassHz: 120,
-  tickGain: 0,
-  tickHz: 3500,
-  bodyHz: 1150,
-  bodyGain: 0,
-  edgeHz: 3500,
-  edgeGain: 0.13,
-  crispGain: 0,
-  crispChance: 0.5,
-  housingHz: 200,
-  housingGain: 0,
-  housingChance: 0.6,
-  rattleGain: 0,
-  rattleChance: 0.7,
+
+  frictionGain: 0.16,
+  frictionAttackMs: 7,
+  frictionDecayMs: 45,
+  frictionHpHz: 240,
+  frictionLpHz: 5000,
+  frictionMidHz: 1200,
+  frictionMidGainDb: 6,
+
+  landingGain: 0.1,
+  landingDelayMs: 30,
+  landingLpHz: 3500,
+  landingAttackMs: 4,
+  landingDecayMs: 28,
+
+  flutterGain: 0.04,
+  flutterChance: 0.5,
 };
 
 export type FlapSoundOptions = {
@@ -102,10 +100,11 @@ type FlapSoundEngine = {
 };
 
 const LOOKAHEAD_S = 0.07; // don't schedule further ahead than this — caps density
+const NOISE_BUFFER_S = 0.18;
+const FLOOR = 0.0002;
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
-const dbFloor = 0.0002;
 let params: FlapSoundParams = { ...DEFAULT_FLAP_SOUND_PARAMS };
 
 function createEngine(): FlapSoundEngine | null {
@@ -115,16 +114,14 @@ function createEngine(): FlapSoundEngine | null {
 
   let ctx: AudioContext | null = null;
   let noiseBuffer: AudioBuffer | null = null;
-  let bus: GainNode | null = null; // voices fan into this; master chain hangs off it
+  let bus: GainNode | null = null;
   let masterGain: GainNode | null = null;
-  let wetGain: GainNode | null = null;
   let hpNode: BiquadFilterNode | null = null;
   let lpNode: BiquadFilterNode | null = null;
   let nextSlot = 0;
 
   const applyParams = () => {
     if (masterGain) masterGain.gain.value = params.volume;
-    if (wetGain) wetGain.gain.value = params.reverb;
     if (hpNode) hpNode.frequency.value = params.highpassHz;
     if (lpNode) lpNode.frequency.value = params.lowpassHz;
   };
@@ -133,41 +130,34 @@ function createEngine(): FlapSoundEngine | null {
     try {
       if (!ctx) {
         const audio = new AudioContextCtor();
-        const length = Math.max(1, Math.floor(audio.sampleRate * 0.14));
+
+        // Pink noise via Paul Kellet's filter — softer and more paper-like than
+        // white noise. One shared buffer; each layer plays a random offset so
+        // overlapping layers stay uncorrelated.
+        const length = Math.max(1, Math.floor(audio.sampleRate * NOISE_BUFFER_S));
         noiseBuffer = audio.createBuffer(1, length, audio.sampleRate);
         const noise = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < length; i++) noise[i] = Math.random() * 2 - 1;
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < length; i++) {
+          const w = Math.random() * 2 - 1;
+          b0 = 0.99765 * b0 + w * 0.0990460;
+          b1 = 0.96300 * b1 + w * 0.2965164;
+          b2 = 0.57000 * b2 + w * 1.0526913;
+          noise[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11;
+        }
 
         bus = audio.createGain();
         masterGain = audio.createGain();
-
-        const dry = audio.createGain();
-        dry.gain.value = 0.95;
-        bus.connect(dry);
-        dry.connect(masterGain);
-
-        if (typeof audio.createConvolver === "function") {
-          const conv = audio.createConvolver();
-          const irLen = Math.floor(audio.sampleRate * 0.22);
-          const ir = audio.createBuffer(2, irLen, audio.sampleRate);
-          for (let ch = 0; ch < 2; ch++) {
-            const d = ir.getChannelData(ch);
-            for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / irLen) ** 2.5;
-          }
-          conv.buffer = ir;
-          wetGain = audio.createGain();
-          bus.connect(conv);
-          conv.connect(wetGain);
-          wetGain.connect(masterGain);
-        }
+        bus.connect(masterGain);
 
         hpNode = audio.createBiquadFilter();
         hpNode.type = "highpass";
         lpNode = audio.createBiquadFilter();
         lpNode.type = "lowpass";
         const comp = audio.createDynamicsCompressor();
-        comp.threshold.value = -18;
-        comp.ratio.value = 3;
+        // Light compression — the spec calls for it, no pumping.
+        comp.threshold.value = -12;
+        comp.ratio.value = 2;
         const limiter = audio.createDynamicsCompressor();
         limiter.threshold.value = -1.5;
         limiter.ratio.value = 20;
@@ -192,13 +182,14 @@ function createEngine(): FlapSoundEngine | null {
 
   const rnd = (a: number, b: number) => a + Math.random() * (b - a);
   const jitter = (center: number, spread: number) => center * (1 + rnd(-spread, spread));
+  const noiseOffset = () => Math.random() * (NOISE_BUFFER_S - 0.07);
 
   const flap = (options?: FlapSoundOptions) => {
     const audio = ensureContext();
     if (!audio || !noiseBuffer || !bus) return;
     const now = audio.currentTime;
     const t = Math.max(now, nextSlot);
-    if (t > now + LOOKAHEAD_S) return; // arriving faster than we play them — drop
+    if (t > now + LOOKAHEAD_S) return;
     const slot = 1 / Math.max(10, params.densityHz);
     nextSlot = t + slot * rnd(0.7, 1.4);
 
@@ -214,68 +205,85 @@ function createEngine(): FlapSoundEngine | null {
       out = panner;
     }
 
-    // A short filtered-noise hit: source -> band -> gain envelope -> out.
-    const noiseHit = (
-      start: number,
-      type: BiquadFilterType,
-      freq: number,
-      q: number,
-      peak: number,
-      attack: number,
-      decay: number,
-    ) => {
-      if (peak <= 0) return;
+    // 1) Paper friction — pink noise band, soft attack, the main "fff" of the
+    //    page moving through the air.
+    if (params.frictionGain > 0) {
       const src = audio.createBufferSource();
       src.buffer = noiseBuffer;
-      const filt = audio.createBiquadFilter();
-      filt.type = type;
-      filt.frequency.value = Math.max(20, freq);
-      filt.Q.value = q;
+      const hp = audio.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = jitter(params.frictionHpHz, 0.15);
+      const lp = audio.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = jitter(params.frictionLpHz, 0.15);
+      const peak = audio.createBiquadFilter();
+      peak.type = "peaking";
+      peak.frequency.value = jitter(params.frictionMidHz, 0.15);
+      peak.Q.value = 0.7;
+      peak.gain.value = params.frictionMidGainDb;
       const g = audio.createGain();
-      g.gain.setValueAtTime(dbFloor / 2, start);
-      g.gain.exponentialRampToValueAtTime(Math.max(dbFloor, peak), start + attack);
-      g.gain.exponentialRampToValueAtTime(dbFloor / 2, start + attack + decay);
-      src.connect(filt);
-      filt.connect(g);
+      const att = Math.max(0.001, params.frictionAttackMs / 1000);
+      const dec = Math.max(0.005, params.frictionDecayMs / 1000);
+      const pk = Math.max(FLOOR, params.frictionGain * rnd(0.8, 1.2));
+      g.gain.setValueAtTime(FLOOR, t);
+      g.gain.linearRampToValueAtTime(pk, t + att);
+      g.gain.exponentialRampToValueAtTime(FLOOR, t + att + dec);
+      src.connect(hp);
+      hp.connect(lp);
+      lp.connect(peak);
+      peak.connect(g);
       g.connect(out);
-      src.start(start);
-      src.stop(start + attack + decay + 0.02);
-    };
-
-    // 1) Actuator tick — faint, bright, right at the start.
-    noiseHit(t, "highpass", jitter(params.tickHz, 0.15), 0.7, params.tickGain * rnd(0.8, 1.2), 0.001, rnd(0.003, 0.006));
-
-    // 2) Main slap — the "klak", a little after the tick.
-    const slapT = t + rnd(0.018, 0.035);
-    noiseHit(slapT, "bandpass", jitter(params.bodyHz, 0.18), rnd(0.8, 1.8), params.bodyGain * rnd(0.8, 1.2), 0.001, rnd(0.04, 0.07));
-    noiseHit(slapT, "bandpass", jitter(params.edgeHz, 0.18), rnd(0.7, 1.6), params.edgeGain * rnd(0.8, 1.2), 0.001, rnd(0.025, 0.045));
-    if (Math.random() < params.crispChance) {
-      noiseHit(slapT, "bandpass", rnd(6000, 9000), 1, params.crispGain * rnd(0.8, 1.2), 0.001, rnd(0.015, 0.025));
+      src.start(t, noiseOffset());
+      src.stop(t + att + dec + 0.02);
     }
 
-    // 3) Housing resonance — a quiet low tock, felt more than heard.
-    if (params.housingGain > 0 && Math.random() < params.housingChance) {
-      const osc = audio.createOscillator();
-      osc.type = "triangle";
-      osc.frequency.value = jitter(params.housingHz, 0.15);
+    // 2) Soft landing — a quieter, duller noise burst a moment later. The
+    //    little "thup" of one page settling on another. Not a click.
+    if (params.landingGain > 0) {
+      const startL = t + Math.max(0, params.landingDelayMs / 1000);
+      const src = audio.createBufferSource();
+      src.buffer = noiseBuffer;
+      const lp = audio.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = jitter(params.landingLpHz, 0.15);
       const g = audio.createGain();
-      const decay = rnd(0.06, 0.12);
-      g.gain.setValueAtTime(Math.max(dbFloor, params.housingGain * rnd(0.8, 1.2)), slapT);
-      g.gain.exponentialRampToValueAtTime(dbFloor / 2, slapT + decay);
-      osc.connect(g);
+      const att = Math.max(0.001, params.landingAttackMs / 1000);
+      const dec = Math.max(0.005, params.landingDecayMs / 1000);
+      const pk = Math.max(FLOOR, params.landingGain * rnd(0.8, 1.2));
+      g.gain.setValueAtTime(FLOOR, startL);
+      g.gain.linearRampToValueAtTime(pk, startL + att);
+      g.gain.exponentialRampToValueAtTime(FLOOR, startL + att + dec);
+      src.connect(lp);
+      lp.connect(g);
       g.connect(out);
-      osc.start(slapT);
-      osc.stop(slapT + decay + 0.02);
+      src.start(startL, noiseOffset());
+      src.stop(startL + att + dec + 0.02);
     }
 
-    // 4) Rattle rebounds — successive quieter bounces, gated so it stays mechanical.
-    let rebound = slapT + rnd(0.008, 0.02);
-    let level = params.rattleGain * rnd(0.8, 1.2);
-    for (let i = 0; i < 3; i++) {
-      if (Math.random() >= params.rattleChance) break;
-      noiseHit(rebound, "bandpass", rnd(1500, 3800), 1.2, level, 0.001, rnd(0.004, 0.009));
-      rebound += rnd(0.008, 0.028);
-      level *= rnd(0.4, 0.65);
+    // 3) Flutter — 0–2 very quiet papery sub-events at random times within the
+    //    flip so the riffle doesn't sound looped.
+    if (params.flutterGain > 0) {
+      for (let i = 0; i < 2; i++) {
+        if (Math.random() >= params.flutterChance) continue;
+        const startF = t + rnd(0.008, 0.055);
+        const src = audio.createBufferSource();
+        src.buffer = noiseBuffer;
+        const bp = audio.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.value = rnd(800, 3000);
+        bp.Q.value = 1.2;
+        const g = audio.createGain();
+        const dec = rnd(0.008, 0.018);
+        const pk = Math.max(FLOOR, params.flutterGain * rnd(0.7, 1.3));
+        g.gain.setValueAtTime(FLOOR, startF);
+        g.gain.linearRampToValueAtTime(pk, startF + 0.002);
+        g.gain.exponentialRampToValueAtTime(FLOOR, startF + dec);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(out);
+        src.start(startF, noiseOffset());
+        src.stop(startF + dec + 0.02);
+      }
     }
   };
 
