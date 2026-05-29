@@ -13,6 +13,10 @@
   --rsf-border-subtle: rgb(0 0 0 / 0.14);
   --rsf-seam: #d7d7d7;
   --rsf-seam-shadow: #b8b8b8;
+  /* Height of the center gap between the two flap halves, in lines: 2 (default,
+   * the seam plus its shadow) or 1 (just the seam). Set via the `seamLines`
+   * prop or overridden directly in CSS. */
+  --rsf-seam-lines: 2;
   --rsf-bottom-edge: #bdbdbd;
   --rsf-flip-duration: 64ms;
   /* Vertical nudge so a glyph's optical center sits on the flap seam. The base
@@ -92,12 +96,14 @@
   pointer-events: none;
 }
 
+/* The shadow line above the seam. Its height collapses to 0 when
+ * `--rsf-seam-lines` is 1, leaving a single-line center gap. */
 .rsf-cell::before {
   position: absolute;
   inset-inline: 0;
   top: calc(50% - 2px);
   z-index: 20;
-  height: 1px;
+  height: calc((var(--rsf-seam-lines) - 1) * 1px);
   background: var(--rsf-seam-shadow);
   content: "";
   pointer-events: none;

@@ -258,6 +258,7 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
   --rsf-glyph-shift: -0.067em;     /* vertical nudge to center the glyph on the seam */
   --rsf-border: rgb(255 255 255 / 0.16);
   --rsf-seam: #050505;
+  --rsf-seam-lines: 2;             /* center-gap height in lines: 2 or 1 */
   --rsf-bottom-edge: #050505;
 }
 ```
@@ -265,6 +266,15 @@ The default CSS uses `em` sizing, so the display scales with `font-size`.
 `--rsf-row-gap` controls the space between rows (default `0.18em`), and the
 canvas/WebGL renderers read it from the resolved styles too, so multi-row boards
 stay aligned across every renderer.
+
+`--rsf-seam-lines` sets the height of the center gap between the two flap halves:
+`2` (default) draws the seam plus a shadow line above it, `1` draws just the seam
+for a thinner gap. Every renderer honors it. You can set it in CSS as above, or
+with the `seamLines` prop, which applies across all renderers:
+
+```tsx
+<SplitFlapDisplay value="HELLO" seamLines={1} />
+```
 
 `--rsf-glyph-shift` vertically nudges the glyph so its optical center sits on the
 flap seam. The default (`-0.067em`) is the WebKit/Safari value; Chrome/Edge and

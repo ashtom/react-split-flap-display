@@ -74,6 +74,16 @@ test("custom className is preserved alongside rsf-display", () => {
   }
 });
 
+test("seamLines drives the --rsf-seam-lines CSS variable on every renderer", () => {
+  for (const renderer of ["dom", "canvas", "webgl"]) {
+    const single = render({ renderer, value: "A", seamLines: 1, animate: false, startWhenVisible: false });
+    assert.match(single, /--rsf-seam-lines:\s*1/, `${renderer} should emit a 1-line center gap`);
+    // Default keeps the original two-line gap.
+    const dflt = render({ renderer, value: "A", animate: false, startWhenVisible: false });
+    assert.match(dflt, /--rsf-seam-lines:\s*2/, `${renderer} should default to a 2-line center gap`);
+  }
+});
+
 test("hidden columns render as spacers, not flap cells, and still consume a character", () => {
   const html = render({
     renderer: "dom",

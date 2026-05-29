@@ -154,6 +154,7 @@ function Demo() {
   const [message, setMessage] = useState(initialMessage);
   const [durationMs, setDurationMs] = useState(700);
   const [renderer, setRenderer] = useState<SplitFlapRenderer>(initialRenderer);
+  const [seamLines, setSeamLines] = useState<1 | 2>(2);
   const [playSound, setPlaySound] = useState(false);
   const [soundParams, setSoundParams] = useState<FlapSoundParams>(() => ({ ...DEFAULT_FLAP_SOUND_PARAMS }));
   const [iconEnabled, setIconEnabled] = useState(initialIconEnabled);
@@ -351,6 +352,28 @@ function Demo() {
                 onClick={() => setTheme("light")}
               >
                 Light
+              </button>
+            </div>
+          </fieldset>
+
+          <fieldset className="control-group seam-control">
+            <legend>Center gap</legend>
+            <div className="segmented-control">
+              <button
+                aria-pressed={seamLines === 2}
+                className={seamLines === 2 ? "is-active" : ""}
+                type="button"
+                onClick={() => setSeamLines(2)}
+              >
+                2 lines
+              </button>
+              <button
+                aria-pressed={seamLines === 1}
+                className={seamLines === 1 ? "is-active" : ""}
+                type="button"
+                onClick={() => setSeamLines(1)}
+              >
+                1 line
               </button>
             </div>
           </fieldset>
@@ -589,6 +612,7 @@ function Demo() {
               : null}
             renderer={renderer}
             rows={mode === "text" ? rows : undefined}
+            seamLines={seamLines}
             sound={playSound}
             startWhenVisible={false}
             style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}

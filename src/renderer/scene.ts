@@ -13,6 +13,8 @@ export type BoardTheme = {
   borderSubtle: string;
   seam: string;
   seamShadow: string;
+  /** Height of the center gap in lines: 2 (seam + shadow) or 1 (seam only). */
+  seamLines: number;
   bottomEdge: string;
   radiusPx: number;
   cellWidthPx: number;
@@ -40,6 +42,7 @@ const FALLBACK = {
   borderSubtle: "rgba(0,0,0,0.14)",
   seam: "#d7d7d7",
   seamShadow: "#b8b8b8",
+  seamLines: 2,
   bottomEdge: "#bdbdbd",
   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
   fontWeight: "700",
@@ -87,6 +90,7 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
     borderSubtle: prop("--rsf-border-subtle", FALLBACK.borderSubtle),
     seam: prop("--rsf-seam", FALLBACK.seam),
     seamShadow: prop("--rsf-seam-shadow", FALLBACK.seamShadow),
+    seamLines: Number.parseInt(prop("--rsf-seam-lines", ""), 10) === 1 ? 1 : FALLBACK.seamLines,
     bottomEdge: prop("--rsf-bottom-edge", FALLBACK.bottomEdge),
     radiusPx: parseLength(prop("--rsf-radius", ""), fontPx, rootPx, FALLBACK.radiusRem * rootPx),
     cellWidthPx: parseLength(prop("--rsf-cell-width", ""), fontPx, rootPx, FALLBACK.cellWidthEm * fontPx),
@@ -184,9 +188,12 @@ export function paintCard(
     ctx.fillText(char, w / 2, h / 2 + capHeight / 2);
   }
 
-  // Seam shadow + seam line at the horizontal middle.
-  ctx.fillStyle = theme.seamShadow;
-  ctx.fillRect(0, h / 2 - 1, w, 1);
+  // Seam line at the horizontal middle, plus its shadow line above it unless the
+  // center gap is configured to a single line.
+  if (theme.seamLines >= 2) {
+    ctx.fillStyle = theme.seamShadow;
+    ctx.fillRect(0, h / 2 - 1, w, 1);
+  }
   ctx.fillStyle = theme.seam;
   ctx.fillRect(0, h / 2, w, 1);
 

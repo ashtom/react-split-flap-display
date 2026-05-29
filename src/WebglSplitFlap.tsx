@@ -377,6 +377,7 @@ function WebglBoard(props: ImperativeRendererProps) {
       theme.faceColor,
       theme.highlightColor,
       theme.seam,
+      theme.seamLines,
       theme.border,
       Math.round(layout.width),
       Math.round(layout.height),

@@ -111,6 +111,13 @@ export type SplitFlapDisplayProps = {
   renderer?: SplitFlapRenderer;
   rollEvenWhenSettled?: boolean;
   rowClassName?: string;
+  /**
+   * Height of the center gap between the two flap halves, in lines. `2` (default)
+   * draws the seam plus a shadow line above it; `1` draws just the seam for a
+   * thinner gap. Applies to every renderer. Equivalent to setting the
+   * `--rsf-seam-lines` CSS variable.
+   */
+  seamLines?: 1 | 2;
   /** Play a synthesized split-flap clack while cells are flipping. Defaults to `false`. */
   sound?: boolean;
   startWhenVisible?: boolean;
@@ -726,6 +733,7 @@ function SplitFlapDisplayImpl({
   rollEvenWhenSettled = false,
   rowClassName,
   rows,
+  seamLines = 2,
   sound = false,
   startWhenVisible = true,
   style,
@@ -787,6 +795,14 @@ function SplitFlapDisplayImpl({
   const label = ariaLabel ?? effectiveRows.map(labelForRow).join("\n");
   const denseRowTimeline = renderer === "dom-batched";
 
+  // Expose `seamLines` through the `--rsf-seam-lines` CSS variable so every
+  // renderer honors it: the DOM faces read it directly in CSS, and the
+  // canvas/WebGL renderers pick it up via `resolveBoardTheme`.
+  const resolvedStyle = useMemo<CSSProperties>(
+    () => ({ ...style, "--rsf-seam-lines": seamLines } as CSSProperties),
+    [style, seamLines],
+  );
+
   useEffect(() => {
     completeRowsRef.current = new Set();
   }, [animationKey, effectiveRows]);
@@ -813,7 +829,7 @@ function SplitFlapDisplayImpl({
         rows={effectiveRows}
         sound={sound}
         startWhenVisible={startWhenVisible}
-        style={style}
+        style={resolvedStyle}
         timing={resolvedTiming}
         visibilityThreshold={visibilityThreshold}
       />
@@ -826,7 +842,7 @@ function SplitFlapDisplayImpl({
       className={["rsf-display", className].filter(Boolean).join(" ")}
       data-rsf-renderer={renderer}
       role="img"
-      style={style}
+      style={resolvedStyle}
     >
       {effectiveRows.map((row, rowIndex) => {
         const placement = iconPlacement && (iconPlacement.rowIndex ?? 0) === rowIndex
