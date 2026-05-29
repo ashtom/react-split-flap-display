@@ -160,6 +160,7 @@ export function paintCard(
   char: string,
   theme: BoardTheme,
   iconImage: CanvasImageSource | null,
+  dpr = 1,
 ) {
   ctx.clearRect(0, 0, w, h);
 
@@ -188,14 +189,17 @@ export function paintCard(
     ctx.fillText(char, w / 2, h / 2 + capHeight / 2);
   }
 
-  // Seam line at the horizontal middle, plus its shadow line above it unless the
-  // center gap is configured to a single line.
+  // Center gap. Match the DOM faces exactly: the seam is a 1px line whose bottom
+  // edge sits on the middle, with the shadow line directly above it (only in the
+  // 2-line gap). Snap the middle to the device-pixel grid so the hairlines stay
+  // crisp instead of smearing across two rows when the cell height is fractional.
+  const mid = Math.round((h / 2) * dpr) / dpr;
+  ctx.fillStyle = theme.seam;
+  ctx.fillRect(0, mid - 1, w, 1);
   if (theme.seamLines >= 2) {
     ctx.fillStyle = theme.seamShadow;
-    ctx.fillRect(0, h / 2 - 1, w, 1);
+    ctx.fillRect(0, mid - 2, w, 1);
   }
-  ctx.fillStyle = theme.seam;
-  ctx.fillRect(0, h / 2, w, 1);
 
   // Border.
   roundRectPath(ctx, 0.5, 0.5, w - 1, h - 1, theme.radiusPx);
@@ -219,7 +223,7 @@ export function createCardSprite(
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.scale(dpr, dpr);
-    paintCard(ctx, w, h, char, theme, iconImage);
+    paintCard(ctx, w, h, char, theme, iconImage, dpr);
   }
   return canvas;
 }

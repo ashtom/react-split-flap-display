@@ -159,7 +159,7 @@ function WebglBoard(props: ImperativeRendererProps) {
       ctx.save();
       ctx.translate(px, py);
       ctx.scale(dpr, dpr);
-      paintCard(ctx, theme.cellWidthPx, theme.cellHeightPx, entry.char, entry.cardTheme, iconImageRef.current);
+      paintCard(ctx, theme.cellWidthPx, theme.cellHeightPx, entry.char, entry.cardTheme, iconImageRef.current, dpr);
       ctx.restore();
       // Half-texel inset avoids bleeding from neighboring atlas cells.
       map.set(entry.key, {
