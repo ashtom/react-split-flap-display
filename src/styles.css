@@ -50,6 +50,17 @@
   }
 }
 
+/* In dark mode the seam reads as a true dark crack between the flaps, so force
+ * the seam line to pure black regardless of seamLines (the shadow line keeps its
+ * own color). Read by the DOM faces and, via getComputedStyle, by the
+ * canvas/WebGL renderers, so all renderers agree. A consumer can still override
+ * --rsf-seam with a more specific rule. */
+@media (prefers-color-scheme: dark) {
+  .rsf-display {
+    --rsf-seam: #000;
+  }
+}
+
 .rsf-row {
   contain: layout paint style;
   display: flex;

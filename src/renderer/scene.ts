@@ -197,15 +197,20 @@ export function paintCard(
   // 2-line gap puts the seam just below and the shadow just above; the 1-line
   // gap is a single line centered on the crossbar. Matches the DOM faces.
   ctx.save();
+  // m.e/m.f carry the caller's translate in device pixels: the WebGL atlas path
+  // pre-translates to this card's slot, while the 2D-canvas sprite has none
+  // (m.e === m.f === 0). Snap to the device grid but keep that offset so the
+  // seam lands in the correct slot instead of always at the atlas origin.
+  const m = ctx.getTransform();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const wDev = Math.round(w * dpr);
   const cDev = Math.round((h / 2) * dpr);
   const t = Math.max(1, Math.round(dpr)); // one CSS px in device px
   ctx.fillStyle = theme.seam;
-  ctx.fillRect(0, cDev, wDev, t);
+  ctx.fillRect(m.e, m.f + cDev, wDev, t);
   if (theme.seamLines >= 2) {
     ctx.fillStyle = theme.seamShadow;
-    ctx.fillRect(0, cDev - t, wDev, t);
+    ctx.fillRect(m.e, m.f + cDev - t, wDev, t);
   }
   ctx.restore();
 

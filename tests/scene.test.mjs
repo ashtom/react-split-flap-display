@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { foldPieces, layoutBoard } from "../dist/index.js";
+import { foldPieces, layoutBoard, paintCard } from "../dist/index.js";
 
 const theme = {
   fontPx: 100,
@@ -12,6 +12,7 @@ const theme = {
   borderSubtle: "#000",
   seam: "#ccc",
   seamShadow: "#aaa",
+  seamLines: 2,
   bottomEdge: "#bbb",
   radiusPx: 4,
   cellWidthPx: 100,
@@ -19,6 +20,33 @@ const theme = {
   colGapPx: 10,
   rowGapPx: 20,
 };
+
+// A minimal 2D-context stub that tracks the transform matrix (so getTransform
+// reflects any pre-translate the caller set) and records fillRect calls tagged
+// with the active fillStyle. Enough to exercise paintCard's seam block without a
+// real canvas: in Node, capBaselineY takes its no-document fallback path.
+function recordingCtx() {
+  let m = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+  const stack = [];
+  const fills = [];
+  let fillStyle = "";
+  const noop = () => {};
+  return {
+    fills,
+    get fillStyle() { return fillStyle; },
+    set fillStyle(v) { fillStyle = v; },
+    strokeStyle: "", lineWidth: 1, font: "", textAlign: "", textBaseline: "",
+    clearRect: noop, beginPath: noop, moveTo: noop, arcTo: noop, closePath: noop,
+    fill: noop, stroke: noop, fillText: noop, drawImage: noop, clip: noop, rect: noop,
+    save() { stack.push({ ...m }); },
+    restore() { m = stack.pop() ?? m; },
+    translate(x, y) { m = { ...m, e: m.e + m.a * x + m.c * y, f: m.f + m.b * x + m.d * y }; },
+    scale(sx, sy) { m = { ...m, a: m.a * sx, b: m.b * sx, c: m.c * sy, d: m.d * sy }; },
+    setTransform(a, b, c, d, e, f) { m = { a, b, c, d, e, f }; },
+    getTransform() { return { ...m }; },
+    fillRect(x, y, w, h) { fills.push({ x, y, w, h, style: fillStyle }); },
+  };
+}
 
 const rowOf = (count, textAlign) => ({
   alphabet: [" "],
@@ -117,4 +145,58 @@ test("foldPieces scaleY values move monotonically across the flip", () => {
   const toScale = (p) => foldPieces(p).find((x) => x.source === "to" && x.portion === "topHalf")?.scaleY ?? 0;
   assert.ok(fromScale(0.1) > fromScale(0.3)); // old card shrinks
   assert.ok(toScale(0.7) < toScale(0.9)); // new top grows
+});
+
+test("paintCard draws the seam in the caller's atlas slot, not the atlas origin", () => {
+  // Reproduces the WebGL atlas path: each card is pre-translated to its slot in
+  // device pixels, then the context is dpr-scaled, then painted. The seam must
+  // land inside that slot. The regressed code reset to setTransform(identity)
+  // and dropped the translate, pinning every seam to slot (0,0).
+  const dpr = 2;
+  const w = theme.cellWidthPx;
+  const h = theme.cellHeightPx;
+  const cDev = Math.round((h / 2) * dpr); // 120
+  const t = Math.max(1, Math.round(dpr)); // 2
+  const ctx = recordingCtx();
+
+  // Two slots at distinct device-pixel origins, as rebuildAtlas lays them out.
+  const slots = [{ px: 0, py: 0 }, { px: 240, py: 360 }];
+  for (const { px, py } of slots) {
+    ctx.fills.length = 0;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(dpr, dpr);
+    paintCard(ctx, w, h, "H", theme, null, dpr);
+    ctx.restore();
+
+    const seam = ctx.fills.find((r) => r.style === theme.seam);
+    const shadow = ctx.fills.find((r) => r.style === theme.seamShadow);
+    assert.ok(seam, "seam line should be drawn");
+    assert.ok(shadow, "seam shadow should be drawn (seamLines >= 2)");
+    // Offset by the slot's device-pixel origin — the core of the fix.
+    assert.deepEqual(
+      { x: seam.x, y: seam.y },
+      { x: px, y: py + cDev },
+      `seam belongs in slot (${px}, ${py})`,
+    );
+    assert.deepEqual(
+      { x: shadow.x, y: shadow.y },
+      { x: px, y: py + cDev - t },
+      `seam shadow belongs in slot (${px}, ${py})`,
+    );
+  }
+});
+
+test("paintCard seam stays at the origin for a single-sprite (no pre-translate) context", () => {
+  // The 2D-canvas path scales by dpr but never translates, so m.e === m.f === 0
+  // and the device-snapping behaves exactly as before the fix.
+  const dpr = 2;
+  const w = theme.cellWidthPx;
+  const h = theme.cellHeightPx;
+  const ctx = recordingCtx();
+  ctx.scale(dpr, dpr);
+  paintCard(ctx, w, h, "H", theme, null, dpr);
+  const seam = ctx.fills.find((r) => r.style === theme.seam);
+  assert.ok(seam);
+  assert.deepEqual({ x: seam.x, y: seam.y }, { x: 0, y: Math.round((h / 2) * dpr) });
 });

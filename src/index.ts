@@ -26,6 +26,7 @@ export {
   HIDDEN_COLUMN_WIDTH_RATIO,
   foldPieces,
   layoutBoard,
+  paintCard,
 } from "./renderer/scene";
 export {
   DEFAULT_FLAP_SOUND_PARAMS,
