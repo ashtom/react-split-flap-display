@@ -276,17 +276,19 @@ with the `seamLines` prop, which applies across all renderers:
 <SplitFlapDisplay value="HELLO" seamLines={1} />
 ```
 
-`--rsf-glyph-shift` vertically nudges the DOM glyph so its optical center (a
-capital's crossbar) sits on the flap seam. On the client the component measures
-the actual font — by rasterizing a reference capital and reading its real ink —
-and sets this automatically, so the glyph centers identically on the seam in
-every renderer and every engine (Safari, Chrome, Firefox); the canvas/WebGL
-renderers center from the same measurement. The CSS value is only an SSR/
-first-paint fallback. Override it to re-tune for an unusual font.
+`--rsf-glyph-shift` vertically nudges the DOM glyph so a capital's crossbar sits
+on the flap seam. On the client the component measures the actual font at its
+real size — baking a reference capital exactly as it will render (size, DPR) and
+reading back where the crossbar landed — and sets this automatically. The
+canvas/WebGL renderers center from the same kind of measurement, and the seam is
+drawn straddling the crossbar, so the gap meets the glyph in every renderer at
+every size and in every engine. The CSS value is only an SSR/first-paint
+fallback. Override it to re-tune for an unusual font.
 
 Alignment is guarded by a cross-engine test (`pnpm test:visual`, Playwright over
-Chromium/Firefox/WebKit) that asserts every renderer keeps the crossbar on the
-seam at both gap heights — see `verify/`.
+Chromium / Firefox / WebKit) that screenshots every renderer at multiple sizes —
+including the small default — at both gap heights and asserts the crossbar stays
+on the seam. See `verify/`.
 
 ## Renderers
 

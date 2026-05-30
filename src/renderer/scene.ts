@@ -165,6 +165,10 @@ export function paintCard(
 ) {
   ctx.clearRect(0, 0, w, h);
 
+  // The seam sits on the cell's middle, snapped to the device-pixel grid so the
+  // hairlines stay crisp; the glyph's crossbar is centered on this same line.
+  const mid = Math.round((h / 2) * dpr) / dpr;
+
   // Face background.
   roundRectPath(ctx, 0.5, 0.5, w - 1, h - 1, theme.radiusPx);
   ctx.fillStyle = theme.faceBg;
@@ -180,25 +184,30 @@ export function paintCard(
     ctx.fillStyle = theme.faceColor;
     ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
     ctx.textAlign = "center";
-    // Place the alphabetic baseline so a capital's real ink is centered on the
-    // seam (h/2) — the same common baseline the DOM uses, so "." and ":" sit
-    // low to match. The centering comes from a raster measurement that is
-    // identical across Safari/Chrome/Firefox; see ./centering.
+    // Place the alphabetic baseline so a capital's crossbar lands on the seam —
+    // the same common baseline the DOM uses, so "." and ":" sit low to match.
+    // The baseline comes from reading the actual baked raster at this size/DPR,
+    // so it is correct in every engine and at every size; see ./centering.
     ctx.textBaseline = "alphabetic";
-    ctx.fillText(char, w / 2, capBaselineY(h / 2, theme.fontPx, theme.fontWeight, theme.fontFamily));
+    ctx.fillText(char, w / 2, capBaselineY(mid, theme.fontPx, dpr, theme.fontWeight, theme.fontFamily));
   }
 
-  // Center gap. Match the DOM faces exactly: the seam is a 1px line whose bottom
-  // edge sits on the middle, with the shadow line directly above it (only in the
-  // 2-line gap). Snap the middle to the device-pixel grid so the hairlines stay
-  // crisp instead of smearing across two rows when the cell height is fractional.
-  const mid = Math.round((h / 2) * dpr) / dpr;
+  // Center gap, drawn straddling the cell center in device pixels so it stays
+  // crisp and lands on the crossbar (which is centered on the same row). The
+  // 2-line gap puts the seam just below and the shadow just above; the 1-line
+  // gap is a single line centered on the crossbar. Matches the DOM faces.
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const wDev = Math.round(w * dpr);
+  const cDev = Math.round((h / 2) * dpr);
+  const t = Math.max(1, Math.round(dpr)); // one CSS px in device px
   ctx.fillStyle = theme.seam;
-  ctx.fillRect(0, mid - 1, w, 1);
+  ctx.fillRect(0, cDev, wDev, t);
   if (theme.seamLines >= 2) {
     ctx.fillStyle = theme.seamShadow;
-    ctx.fillRect(0, mid - 2, w, 1);
+    ctx.fillRect(0, cDev - t, wDev, t);
   }
+  ctx.restore();
 
   // Border.
   roundRectPath(ctx, 0.5, 0.5, w - 1, h - 1, theme.radiusPx);

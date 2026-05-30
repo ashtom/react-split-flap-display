@@ -32,7 +32,7 @@ import {
 } from "./timeline";
 import { CanvasSplitFlap } from "./CanvasSplitFlap";
 import { WebglSplitFlap } from "./WebglSplitFlap";
-import { glyphCentering } from "./renderer/centering";
+import { domGlyphShiftEm } from "./renderer/centering";
 import { playFlapClack } from "./sound";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -806,10 +806,8 @@ function SplitFlapDisplayImpl({
   const [glyphShiftEm, setGlyphShiftEm] = useState<number | null>(null);
   useIsomorphicLayoutEffect(() => {
     const el = domWrapperRef.current;
-    if (!el || typeof getComputedStyle === "undefined") return;
-    const cs = getComputedStyle(el);
-    const fontPx = Number.parseFloat(cs.fontSize) || 16;
-    setGlyphShiftEm(glyphCentering(cs.fontWeight || "700", cs.fontFamily || "monospace", fontPx).domShiftEm);
+    if (!el) return;
+    setGlyphShiftEm(domGlyphShiftEm(el));
   }, [renderer, className, style]);
 
   // Expose `seamLines` through the `--rsf-seam-lines` CSS variable so every
