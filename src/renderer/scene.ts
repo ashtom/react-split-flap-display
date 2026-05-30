@@ -1,5 +1,6 @@
 import { ICON_SENTINEL } from "../utils";
 import type { CellVisual, NormalizedRow } from "../timeline";
+import { capBaselineY } from "./centering";
 
 /** Resolved visual properties read from the wrapper's computed style. */
 export type BoardTheme = {
@@ -179,14 +180,12 @@ export function paintCard(
     ctx.fillStyle = theme.faceColor;
     ctx.font = `${theme.fontWeight} ${theme.fontPx}px ${theme.fontFamily}`;
     ctx.textAlign = "center";
-    // Canvas's "middle" baseline sits a glyph higher than the DOM's line-height
-    // centering, by a font/engine-dependent amount, so a fixed offset can't
-    // match the DOM. Instead place the alphabetic baseline so a capital's real
-    // ink is centered on the seam — accurate in any font/engine, and the same
-    // common baseline the DOM uses (so "." and ":" sit low to match).
+    // Place the alphabetic baseline so a capital's real ink is centered on the
+    // seam (h/2) — the same common baseline the DOM uses, so "." and ":" sit
+    // low to match. The centering comes from a raster measurement that is
+    // identical across Safari/Chrome/Firefox; see ./centering.
     ctx.textBaseline = "alphabetic";
-    const capHeight = ctx.measureText("H").actualBoundingBoxAscent || theme.fontPx * 0.7;
-    ctx.fillText(char, w / 2, h / 2 + capHeight / 2);
+    ctx.fillText(char, w / 2, capBaselineY(h / 2, theme.fontPx, theme.fontWeight, theme.fontFamily));
   }
 
   // Center gap. Match the DOM faces exactly: the seam is a 1px line whose bottom

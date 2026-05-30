@@ -32,6 +32,7 @@ import {
 } from "./timeline";
 import { CanvasSplitFlap } from "./CanvasSplitFlap";
 import { WebglSplitFlap } from "./WebglSplitFlap";
+import { glyphCentering } from "./renderer/centering";
 import { playFlapClack } from "./sound";
 
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -795,13 +796,30 @@ function SplitFlapDisplayImpl({
   const label = ariaLabel ?? effectiveRows.map(labelForRow).join("\n");
   const denseRowTimeline = renderer === "dom-batched";
 
+  // Center a capital's ink on the seam in the DOM faces too. The glyph span is
+  // line-box centered, so the engine-dependent metric differences are absorbed
+  // by measuring the actual font (raster + font metrics) once and overriding
+  // `--rsf-glyph-shift`. This keeps the DOM aligned with the canvas/WebGL
+  // renderers, which center from the same measurement. The CSS @supports values
+  // remain as the SSR / first-paint fallback.
+  const domWrapperRef = useRef<HTMLDivElement | null>(null);
+  const [glyphShiftEm, setGlyphShiftEm] = useState<number | null>(null);
+  useIsomorphicLayoutEffect(() => {
+    const el = domWrapperRef.current;
+    if (!el || typeof getComputedStyle === "undefined") return;
+    const cs = getComputedStyle(el);
+    const fontPx = Number.parseFloat(cs.fontSize) || 16;
+    setGlyphShiftEm(glyphCentering(cs.fontWeight || "700", cs.fontFamily || "monospace", fontPx).domShiftEm);
+  }, [renderer, className, style]);
+
   // Expose `seamLines` through the `--rsf-seam-lines` CSS variable so every
   // renderer honors it: the DOM faces read it directly in CSS, and the
   // canvas/WebGL renderers pick it up via `resolveBoardTheme`.
-  const resolvedStyle = useMemo<CSSProperties>(
-    () => ({ ...style, "--rsf-seam-lines": seamLines } as CSSProperties),
-    [style, seamLines],
-  );
+  const resolvedStyle = useMemo<CSSProperties>(() => {
+    const merged: Record<string, unknown> = { ...style, "--rsf-seam-lines": seamLines };
+    if (glyphShiftEm != null) merged["--rsf-glyph-shift"] = `${glyphShiftEm.toFixed(4)}em`;
+    return merged as CSSProperties;
+  }, [style, seamLines, glyphShiftEm]);
 
   useEffect(() => {
     completeRowsRef.current = new Set();
@@ -838,6 +856,7 @@ function SplitFlapDisplayImpl({
 
   return (
     <div
+      ref={domWrapperRef}
       aria-label={label}
       className={["rsf-display", className].filter(Boolean).join(" ")}
       data-rsf-renderer={renderer}
