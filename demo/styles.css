@@ -26,9 +26,10 @@ textarea {
   --text: #f5f1e8;
   --muted: #a7aba2;
   --border: rgb(255 255 255 / 0.12);
-  --accent: #d8b25f;
-  --accent-contrast: #161411;
-  --command-hover-bg: #efcb75;
+  --accent: #a855f7;
+  --accent-contrast: #ffffff;
+  --accent-gradient: linear-gradient(135deg, #f97316 0%, #ec4899 50%, #7c3aed 100%);
+  --accent-gradient-hover: linear-gradient(135deg, #fb8c3c 0%, #f25aa8 50%, #8b4df0 100%);
   --input-bg: #0e1210;
   --stage-bg: #0b0d0c;
   --display-face-bg: #1d211f;
@@ -60,9 +61,8 @@ textarea {
   --text: #15191c;
   --muted: #5f6970;
   --border: rgb(15 30 38 / 0.14);
-  --accent: #2e6f84;
+  --accent: #9333ea;
   --accent-contrast: #ffffff;
-  --command-hover-bg: #245a6c;
   --input-bg: #ffffff;
   --stage-bg: #e4eaec;
   --display-face-bg: #ffffff;
@@ -174,13 +174,13 @@ textarea {
 }
 
 .icon-button-accent {
-  background: var(--accent);
+  background: var(--accent-gradient);
   border-color: transparent;
   color: var(--accent-contrast);
 }
 
 .icon-button-accent:hover {
-  background: var(--command-hover-bg);
+  background: var(--accent-gradient-hover);
   border-color: transparent;
   color: var(--accent-contrast);
 }
@@ -406,8 +406,15 @@ legend {
 
 .segmented-control button.is-active,
 .command-button {
-  background: var(--accent);
+  background: var(--accent-gradient);
+  border-color: transparent;
   color: var(--accent-contrast);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.18);
+}
+
+.segmented-control button.is-active:hover {
+  border-color: transparent;
+  background: var(--accent-gradient-hover);
 }
 
 .command-button {
@@ -418,11 +425,12 @@ legend {
 .secondary-command {
   background: var(--surface-strong);
   color: var(--text);
+  text-shadow: none;
 }
 
 .command-button:hover {
   border-color: transparent;
-  background: var(--command-hover-bg);
+  background: var(--accent-gradient-hover);
   color: var(--accent-contrast);
 }
 
