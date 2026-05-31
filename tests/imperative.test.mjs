@@ -21,8 +21,10 @@ function mount(props) {
   const ref = createRef();
   const root = createRoot(container);
   // animate:false settles synchronously, so every assertion below is
-  // deterministic without driving the requestAnimationFrame loop.
-  act(() => root.render(h(SplitFlapDisplay, { animate: false, startWhenVisible: false, ref, ...props })));
+  // deterministic without driving the requestAnimationFrame loop. These tests
+  // inspect the per-cell DOM structure, so pin the DOM renderer regardless of
+  // the component's default.
+  act(() => root.render(h(SplitFlapDisplay, { renderer: "dom", animate: false, startWhenVisible: false, ref, ...props })));
   return { container, ref, root };
 }
 

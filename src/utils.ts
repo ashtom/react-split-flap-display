@@ -4,6 +4,7 @@ export const ICON_SENTINEL = "\uE000";
 
 export type AlphabetInput = string | readonly string[];
 export type SplitFlapTextAlign = "left" | "center" | "right";
+export type SplitFlapVerticalAlign = "top" | "center" | "bottom";
 
 export type FormatNumberOptions = {
   max?: number;

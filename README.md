@@ -67,6 +67,19 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
 
 Use `textAlign="left"` or `textAlign="right"` to keep text flush to an edge, or set `textAlign` per row in a row config.
 
+`verticalAlign` positions the text vertically when the board has more rows than the text fills — `"top"` (default), `"center"`, or `"bottom"`. It keeps the content block (first to last non-blank row) together and redistributes the surrounding blank rows; interior blank rows between content stay put. Pad the `rows` array with blank rows (or empty values) to give it room to move:
+
+```tsx
+<SplitFlapDisplay
+  verticalAlign="center"
+  rows={[
+    { value: "", length: 12 },
+    { value: "NOW BOARDING", length: 12 },
+    { value: "", length: 12 },
+  ]}
+/>
+```
+
 `rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
 
 ## Hidden Columns
@@ -303,9 +316,9 @@ scales as the number of cells grows. Pick one with the `renderer` prop:
 
 | `renderer` | How it draws | Use it for |
 | --- | --- | --- |
-| `"dom"` *(default)* | One element per flap; the flip is a CSS 3D `rotateX`, GPU-composited. | Small/typical boards. Fully CSS-themeable, accessible, smooth at normal sizes. |
+| `"dom"` | One element per flap; the flip is a CSS 3D `rotateX`, GPU-composited. | Small/typical boards. Fully CSS-themeable, accessible, smooth at normal sizes. |
 | `"canvas"` | The whole board on one 2D canvas; only changed cells repaint. | Large/dense boards. Flat 60fps regardless of cell count. |
-| `"webgl"` | The whole board as batched quads from one glyph atlas, one draw call per frame. | The densest boards, or to bank headroom. Falls back to `canvas` if WebGL is unavailable. |
+| `"webgl"` *(default)* | The whole board as batched quads from one glyph atlas, one draw call per frame. | The densest boards, or to bank headroom. Falls back to `canvas` if WebGL is unavailable. |
 | `"dom-batched"` | Same as `"dom"`, but coalesces per-frame writes. | A marginal scripting win over `"dom"`; same scaling limits. |
 | `"dom-fold"` | Same DOM faces with a flat `scaleY` fold instead of the 3D rotation. | Not recommended — see below. |
 

@@ -7,6 +7,7 @@ import {
   type SplitFlapRenderer,
   type SplitFlapRowConfig,
   type SplitFlapTextAlign,
+  type SplitFlapVerticalAlign,
   primeFlapSound,
   setFlapSoundParams,
 } from "../src";
@@ -16,6 +17,7 @@ import "./styles.css";
 type DisplayMode = "number" | "text";
 type ThemeMode = "dark" | "light";
 type DemoTextAlign = SplitFlapTextAlign;
+type DemoVerticalAlign = SplitFlapVerticalAlign;
 
 const REPO_URL = "https://github.com/ashtom/react-split-flap";
 const STORAGE_KEY = "react-split-flap-demo:v1";
@@ -34,7 +36,7 @@ const RENDERERS: Array<{ value: SplitFlapRenderer; label: string }> = [
   { value: "webgl", label: "WebGL" },
 ];
 
-const DEFAULT_MESSAGE = "TURN PODCASTS INTO A SEARCHABLE LIBRARY";
+const DEFAULT_MESSAGE = "TURN SESSIONS INTO A SEARCHABLE LIBRARY";
 
 // Every field the demo can persist, share, and reset. One source of truth.
 type DemoConfig = {
@@ -45,6 +47,7 @@ type DemoConfig = {
   rowCount: number;
   cellsPerRow: number;
   textAlign: DemoTextAlign;
+  verticalAlign: DemoVerticalAlign;
   message: string;
   durationMs: number;
   renderer: SplitFlapRenderer;
@@ -64,9 +67,10 @@ const DEFAULTS: DemoConfig = {
   rowCount: 3,
   cellsPerRow: 17,
   textAlign: "center",
+  verticalAlign: "top",
   message: DEFAULT_MESSAGE,
   durationMs: 700,
-  renderer: "dom",
+  renderer: "webgl",
   seamLines: 2,
   iconEnabled: true,
   iconRow: 0,
@@ -223,6 +227,8 @@ function resolveInitialConfig(): DemoConfig {
     }
     const align = params.get("align");
     if (align === "left" || align === "center" || align === "right") config.textAlign = align;
+    const valign = params.get("valign");
+    if (valign === "top" || valign === "center" || valign === "bottom") config.verticalAlign = valign;
     if (params.get("seam") === "1") config.seamLines = 1;
     if (params.has("rows")) config.rowCount = urlInt(params, "rows", config.rowCount, 1, 60);
     if (params.has("cols")) config.cellsPerRow = urlInt(params, "cols", config.cellsPerRow, 4, 80);
@@ -260,6 +266,7 @@ function buildShareUrl(config: DemoConfig): string {
   } else {
     params.set("text", config.message);
     params.set("align", config.textAlign);
+    params.set("valign", config.verticalAlign);
     params.set("rows", String(config.rowCount));
     params.set("cols", String(config.cellsPerRow));
   }
@@ -285,6 +292,7 @@ function buildSnippet(config: DemoConfig): string {
   return [
     "<SplitFlapDisplay",
     `  textAlign="${config.textAlign}"`,
+    `  verticalAlign="${config.verticalAlign}"`,
     `  renderer="${config.renderer}"`,
     `  seamLines={${config.seamLines}}`,
     `  timing={{ durationMs: ${config.durationMs} }}`,
@@ -310,6 +318,7 @@ function Demo() {
   const [rowCount, setRowCount] = useState(initial.rowCount);
   const [cellsPerRow, setCellsPerRow] = useState(initial.cellsPerRow);
   const [textAlign, setTextAlign] = useState<DemoTextAlign>(initial.textAlign);
+  const [verticalAlign, setVerticalAlign] = useState<DemoVerticalAlign>(initial.verticalAlign);
   const [message, setMessage] = useState(initial.message);
   const [durationMs, setDurationMs] = useState(initial.durationMs);
   const [renderer, setRenderer] = useState<SplitFlapRenderer>(initial.renderer);
@@ -366,6 +375,7 @@ function Demo() {
     rowCount,
     cellsPerRow,
     textAlign,
+    verticalAlign,
     message,
     durationMs,
     renderer,
@@ -376,7 +386,7 @@ function Demo() {
     playSound,
     soundParams,
   }), [
-    mode, theme, digitCount, numberValue, rowCount, cellsPerRow, textAlign, message,
+    mode, theme, digitCount, numberValue, rowCount, cellsPerRow, textAlign, verticalAlign, message,
     durationMs, renderer, seamLines, iconEnabled, iconRow, iconCell, playSound, soundParams,
   ]);
 
@@ -515,6 +525,7 @@ function Demo() {
     setRowCount(DEFAULTS.rowCount);
     setCellsPerRow(DEFAULTS.cellsPerRow);
     setTextAlign(DEFAULTS.textAlign);
+    setVerticalAlign(DEFAULTS.verticalAlign);
     setMessage(DEFAULTS.message);
     setDurationMs(DEFAULTS.durationMs);
     setRenderer(DEFAULTS.renderer);
@@ -530,7 +541,7 @@ function Demo() {
   const rendererLabel = RENDERERS.find((option) => option.value === renderer)?.label ?? renderer;
   const displaySummary = mode === "number"
     ? `${digitCount} digits · ${rendererLabel}`
-    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign} · ${rendererLabel}`;
+    : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign}/${verticalAlign} · ${rendererLabel}`;
 
   const updateSoundParam = (key: keyof FlapSoundParams, value: number) => {
     setSoundParams((prev) => ({ ...prev, [key]: value }));
@@ -590,6 +601,7 @@ function Demo() {
             startWhenVisible={false}
             style={displayFontSize ? { fontSize: `${displayFontSize}px` } : undefined}
             textAlign={mode === "text" ? textAlign : undefined}
+            verticalAlign={mode === "text" ? verticalAlign : undefined}
             timing={{
               digitStaggerMs: mode === "number" ? 55 : 12,
               durationMs,
@@ -689,7 +701,7 @@ function Demo() {
                     <textarea value={message} onChange={(event) => setMessage(event.currentTarget.value)} />
                   </label>
                   <div className="field align-field">
-                    <span>Alignment</span>
+                    <span>Horizontal</span>
                     <div className="segmented-control segmented-control-three">
                       <button
                         aria-pressed={textAlign === "left"}
@@ -714,6 +726,35 @@ function Demo() {
                         onClick={() => setTextAlign("right")}
                       >
                         Right
+                      </button>
+                    </div>
+                  </div>
+                  <div className="field align-field">
+                    <span>Vertical</span>
+                    <div className="segmented-control segmented-control-three">
+                      <button
+                        aria-pressed={verticalAlign === "top"}
+                        className={verticalAlign === "top" ? "is-active" : ""}
+                        type="button"
+                        onClick={() => setVerticalAlign("top")}
+                      >
+                        Top
+                      </button>
+                      <button
+                        aria-pressed={verticalAlign === "center"}
+                        className={verticalAlign === "center" ? "is-active" : ""}
+                        type="button"
+                        onClick={() => setVerticalAlign("center")}
+                      >
+                        Center
+                      </button>
+                      <button
+                        aria-pressed={verticalAlign === "bottom"}
+                        className={verticalAlign === "bottom" ? "is-active" : ""}
+                        type="button"
+                        onClick={() => setVerticalAlign("bottom")}
+                      >
+                        Bottom
                       </button>
                     </div>
                   </div>

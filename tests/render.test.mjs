@@ -62,6 +62,36 @@ test("text alignment is reflected per row on the DOM renderer", () => {
   assert.match(html, /data-rsf-text-align="right"/);
 });
 
+test("verticalAlign repositions the content block across surrounding blank rows", () => {
+  // padChar "." makes the blank rows visible in the aria-label (rows joined by \n).
+  const rows = [
+    { value: "X", length: 1, padChar: "." },
+    { value: "", length: 1, padChar: "." },
+    { value: "", length: 1, padChar: "." },
+  ];
+  const labelOf = (verticalAlign) =>
+    render({ rows, verticalAlign, animate: false, startWhenVisible: false })
+      .match(/aria-label="([^"]*)"/)[1];
+
+  assert.equal(labelOf(undefined), "X\n.\n.", "defaults to top");
+  assert.equal(labelOf("top"), "X\n.\n.");
+  assert.equal(labelOf("center"), ".\nX\n.");
+  assert.equal(labelOf("bottom"), ".\n.\nX");
+});
+
+test("verticalAlign keeps interior blank rows between content in place", () => {
+  const rows = [
+    { value: "", length: 1, padChar: "." },
+    { value: "X", length: 1, padChar: "." },
+    { value: "", length: 1, padChar: "." },
+    { value: "Y", length: 1, padChar: "." },
+    { value: "", length: 1, padChar: "." },
+  ];
+  const html = render({ rows, verticalAlign: "center", animate: false, startWhenVisible: false });
+  // The block "X . Y" stays contiguous; the two outer blanks split evenly.
+  assert.equal(html.match(/aria-label="([^"]*)"/)[1], ".\nX\n.\nY\n.");
+});
+
 test("number formatting + digitCount pads the accessible label", () => {
   const html = render({ value: 42, digitCount: 4, animate: false, startWhenVisible: false });
   assert.match(html, /aria-label="0042"/);
