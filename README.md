@@ -333,10 +333,14 @@ board to a single layer, so cost is effectively flat. Measured on an Apple M4
 | 800 cells (20×40) | ~18fps | **60fps** |
 | 1800 cells (30×60) | ~2fps | **60fps** |
 
-So: keep the default `"dom"` for normal displays, and switch to `"canvas"` (or
-`"webgl"`) once a board gets large enough to drop frames. The trade-off for the
-canvas/WebGL paths is that flap styling comes from the resolved CSS variables at
-render time rather than live CSS.
+So: the default `"webgl"` is flat-cost at any board size, and you can switch to
+`"dom"` when you want fully CSS-themeable flap markup on a small board. The
+trade-off for the canvas/WebGL paths is that flap styling comes from the
+resolved CSS variables at render time rather than live CSS.
+
+> **Breaking change in 0.2.0:** the default `renderer` changed from `"dom"` to
+> `"webgl"`. If you relied on the DOM renderer's markup or styling hooks (or its
+> SSR markup shape), pass `renderer="dom"` explicitly to keep the old behavior.
 
 > `"dom-fold"` is kept for completeness but is **not** a performance option:
 > dropping the 3D context removes the GPU layer promotion that makes the `"dom"`
