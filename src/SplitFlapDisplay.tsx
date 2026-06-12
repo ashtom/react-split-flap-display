@@ -17,6 +17,7 @@ import {
   DEFAULT_PAD_CHAR,
   ICON_SENTINEL,
   type SplitFlapTextAlign,
+  type SplitFlapVerticalAlign,
   alphabetWithIcon,
   charIndex,
   fitSplitFlapText,
@@ -125,6 +126,14 @@ export type SplitFlapDisplayProps = {
   style?: CSSProperties;
   textAlign?: SplitFlapTextAlign;
   timing?: Partial<SplitFlapTiming>;
+  /**
+   * Vertical placement of the text block when the board has more rows than the
+   * text fills. `"top"` (default) keeps the current behavior; `"center"` and
+   * `"bottom"` push the blank rows above/around the content. A "blank" row is
+   * one whose value is entirely padding; interior blank rows between content
+   * stay put — only the rows surrounding the content block are redistributed.
+   */
+  verticalAlign?: SplitFlapVerticalAlign;
   visibilityThreshold?: number;
 };
 
@@ -281,6 +290,39 @@ function labelForRow(row: NormalizedRow): string {
   return Array.from(row.value).map((char, index) => (hidden.has(index) ? " " : char)).join("");
 }
 
+/** A row that renders as nothing but padding — the candidates to move around. */
+function isBlankRow(row: NormalizedRow): boolean {
+  for (const char of row.value) {
+    if (char !== row.padChar) return false;
+  }
+  return true;
+}
+
+/**
+ * Reposition the content block (first to last non-blank row) within the board,
+ * redistributing the surrounding blank rows. Interior blank rows are left in
+ * place so deliberate gaps survive; only the leading/trailing blanks move.
+ */
+function applyVerticalAlign(rows: NormalizedRow[], verticalAlign: SplitFlapVerticalAlign): NormalizedRow[] {
+  if (verticalAlign === "top" || rows.length === 0) return rows;
+
+  let first = 0;
+  while (first < rows.length && isBlankRow(rows[first]!)) first += 1;
+  if (first === rows.length) return rows; // entirely blank — nothing to align
+
+  let last = rows.length - 1;
+  while (last >= 0 && isBlankRow(rows[last]!)) last -= 1;
+
+  const block = rows.slice(first, last + 1);
+  const outerBlanks = [...rows.slice(0, first), ...rows.slice(last + 1)];
+  if (outerBlanks.length === 0) return rows;
+
+  const topCount = verticalAlign === "bottom"
+    ? outerBlanks.length
+    : Math.floor(outerBlanks.length / 2);
+  return [...outerBlanks.slice(0, topCount), ...block, ...outerBlanks.slice(topCount)];
+}
+
 function normalizeRows({
   alphabet,
   digitCount,
@@ -291,12 +333,13 @@ function normalizeRows({
   rows,
   textAlign,
   value,
-}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "hiddenColumns" | "highlightColumns" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value">): NormalizedRow[] {
+  verticalAlign,
+}: Pick<SplitFlapDisplayProps, "alphabet" | "digitCount" | "hiddenColumns" | "highlightColumns" | "padChar" | "rollEvenWhenSettled" | "rows" | "textAlign" | "value" | "verticalAlign">): NormalizedRow[] {
   const sourceRows = rows && rows.length > 0 ? rows : [value ?? ""];
   const defaultPad = padChar ?? DEFAULT_PAD_CHAR;
   const defaultAlphabet = normalizeAlphabet(alphabet ?? DEFAULT_ALPHABET, defaultPad);
 
-  return sourceRows.map((source) => {
+  const normalized = sourceRows.map((source) => {
     const config = rowConfigFrom(source);
     const rowPad = config.padChar ?? defaultPad;
     const rowAlphabet = normalizeAlphabet(config.alphabet ?? defaultAlphabet, rowPad);
@@ -325,6 +368,8 @@ function normalizeRows({
       value: formatted,
     };
   });
+
+  return applyVerticalAlign(normalized, verticalAlign ?? "top");
 }
 
 function getCellRefs(cells: CellRefs[], index: number): CellRefs {
@@ -730,7 +775,7 @@ function SplitFlapDisplayImpl({
   iconPlacement = null,
   onAnimationComplete,
   padChar = DEFAULT_PAD_CHAR,
-  renderer = "dom",
+  renderer = "webgl",
   rollEvenWhenSettled = false,
   rowClassName,
   rows,
@@ -741,11 +786,12 @@ function SplitFlapDisplayImpl({
   textAlign,
   timing,
   value = "",
+  verticalAlign = "top",
   visibilityThreshold = 0.35,
 }: SplitFlapDisplayProps, ref: ForwardedRef<SplitFlapDisplayHandle>) {
   const normalizedRows = useMemo(
-    () => normalizeRows({ alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value }),
-    [alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value],
+    () => normalizeRows({ alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value, verticalAlign }),
+    [alphabet, digitCount, hiddenColumns, highlightColumns, padChar, rollEvenWhenSettled, rows, textAlign, value, verticalAlign],
   );
 
   // Values pushed through the imperative handle, keyed by line (row) index. They

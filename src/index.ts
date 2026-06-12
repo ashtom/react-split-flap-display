@@ -49,4 +49,5 @@ export {
   type AlphabetInput,
   type FormatNumberOptions,
   type SplitFlapTextAlign,
+  type SplitFlapVerticalAlign,
 } from "./utils";
