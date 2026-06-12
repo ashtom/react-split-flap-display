@@ -28,13 +28,48 @@ const CELL_GAP_EM = 0.25;
 const MAX_NUMBER_FONT_SIZE = 80;
 const MAX_TEXT_FONT_SIZE = 42.4;
 
+type SegmentedOption<T> = { value: T; label: string };
+
 // `dom-batched` stays available on the component; it is just hidden from the demo.
-const RENDERERS: Array<{ value: SplitFlapRenderer; label: string }> = [
+const RENDERERS: Array<SegmentedOption<SplitFlapRenderer>> = [
   { value: "dom", label: "DOM" },
   { value: "dom-fold", label: "DOM fold" },
   { value: "canvas", label: "Canvas" },
   { value: "webgl", label: "WebGL" },
 ];
+
+const MODE_OPTIONS: Array<SegmentedOption<DisplayMode>> = [
+  { value: "text", label: "Text" },
+  { value: "number", label: "Number" },
+];
+
+const THEME_OPTIONS: Array<SegmentedOption<ThemeMode>> = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+];
+
+const TEXT_ALIGN_OPTIONS: Array<SegmentedOption<DemoTextAlign>> = [
+  { value: "left", label: "Left" },
+  { value: "center", label: "Center" },
+  { value: "right", label: "Right" },
+];
+
+const VERTICAL_ALIGN_OPTIONS: Array<SegmentedOption<DemoVerticalAlign>> = [
+  { value: "top", label: "Top" },
+  { value: "center", label: "Center" },
+  { value: "bottom", label: "Bottom" },
+];
+
+const SEAM_OPTIONS: Array<SegmentedOption<1 | 2>> = [
+  { value: 2, label: "2 lines" },
+  { value: 1, label: "1 line" },
+];
+
+// URL params accept boards beyond the sidebar's slider limits for profiling.
+const URL_MAX_ROWS = 60;
+const URL_MAX_COLS = 80;
+
+const optionValues = <T,>(options: ReadonlyArray<SegmentedOption<T>>) => options.map((option) => option.value);
 
 const DEFAULT_MESSAGE = "TURN SESSIONS INTO A SEARCHABLE LIBRARY";
 
@@ -178,14 +213,18 @@ function urlParams(): URLSearchParams | null {
   return new URLSearchParams(window.location.search);
 }
 
-function animateFromUrl(): boolean {
-  return urlParams()?.get("animate") !== "0";
-}
+// The query string never changes after load — resolve once at module scope.
+const ANIMATE = urlParams()?.get("animate") !== "0";
 
 function urlInt(params: URLSearchParams, name: string, fallback: number, min: number, max: number): number {
   const raw = params.get(name);
   const value = raw == null ? NaN : Number.parseInt(raw, 10);
-  return Number.isFinite(value) ? Math.min(Math.max(value, min), max) : fallback;
+  return Number.isFinite(value) ? clamp(value, min, max) : fallback;
+}
+
+function urlEnum<T extends string>(params: URLSearchParams, name: string, values: readonly T[]): T | undefined {
+  const raw = params.get(name);
+  return values.includes(raw as T) ? (raw as T) : undefined;
 }
 
 function readStoredConfig(): Partial<DemoConfig> {
@@ -217,29 +256,22 @@ function resolveInitialConfig(): DemoConfig {
 
   const params = urlParams();
   if (params) {
-    const mode = params.get("mode");
-    if (mode === "text" || mode === "number") config.mode = mode;
-    const theme = params.get("theme");
-    if (theme === "dark" || theme === "light") config.theme = theme;
-    const renderer = params.get("renderer");
-    if (renderer && RENDERERS.some((option) => option.value === renderer)) {
-      config.renderer = renderer as SplitFlapRenderer;
-    }
-    const align = params.get("align");
-    if (align === "left" || align === "center" || align === "right") config.textAlign = align;
-    const valign = params.get("valign");
-    if (valign === "top" || valign === "center" || valign === "bottom") config.verticalAlign = valign;
+    config.mode = urlEnum(params, "mode", optionValues(MODE_OPTIONS)) ?? config.mode;
+    config.theme = urlEnum(params, "theme", optionValues(THEME_OPTIONS)) ?? config.theme;
+    config.renderer = urlEnum(params, "renderer", optionValues(RENDERERS)) ?? config.renderer;
+    config.textAlign = urlEnum(params, "align", optionValues(TEXT_ALIGN_OPTIONS)) ?? config.textAlign;
+    config.verticalAlign = urlEnum(params, "valign", optionValues(VERTICAL_ALIGN_OPTIONS)) ?? config.verticalAlign;
     if (params.get("seam") === "1") config.seamLines = 1;
-    if (params.has("rows")) config.rowCount = urlInt(params, "rows", config.rowCount, 1, 60);
-    if (params.has("cols")) config.cellsPerRow = urlInt(params, "cols", config.cellsPerRow, 4, 80);
-    if (params.has("digits")) config.digitCount = urlInt(params, "digits", config.digitCount, 1, 8);
-    if (params.has("value")) config.numberValue = urlInt(params, "value", config.numberValue, 0, 10 ** 8 - 1);
-    if (params.has("duration")) config.durationMs = urlInt(params, "duration", config.durationMs, 250, 1400);
-    if (params.has("text")) config.message = params.get("text") ?? config.message;
+    config.rowCount = urlInt(params, "rows", config.rowCount, 1, URL_MAX_ROWS);
+    config.cellsPerRow = urlInt(params, "cols", config.cellsPerRow, 4, URL_MAX_COLS);
+    config.digitCount = urlInt(params, "digits", config.digitCount, 1, 8);
+    config.numberValue = urlInt(params, "value", config.numberValue, 0, 10 ** 8 - 1);
+    config.durationMs = urlInt(params, "duration", config.durationMs, 250, 1400);
+    config.message = params.get("text") ?? config.message;
     if (params.get("icon") === "0") config.iconEnabled = false;
     if (params.get("icon") === "1") config.iconEnabled = true;
-    if (params.has("iconCell")) config.iconCell = urlInt(params, "iconCell", config.iconCell, 0, 79);
-    if (params.has("iconRow")) config.iconRow = urlInt(params, "iconRow", config.iconRow, 0, 59);
+    config.iconCell = urlInt(params, "iconCell", config.iconCell, 0, URL_MAX_COLS - 1);
+    config.iconRow = urlInt(params, "iconRow", config.iconRow, 0, URL_MAX_ROWS - 1);
     if (params.get("sound") === "1") config.playSound = true;
     if (params.get("fill") === "1") config.message = fillMessage(config.rowCount, config.cellsPerRow);
   }
@@ -303,32 +335,48 @@ function buildSnippet(config: DemoConfig): string {
   ].join("\n");
 }
 
+function SegmentedControl<T extends string | number>({
+  className,
+  onChange,
+  options,
+  value,
+}: {
+  className?: string;
+  onChange: (value: T) => void;
+  options: ReadonlyArray<SegmentedOption<T>>;
+  value: T;
+}) {
+  return (
+    <div className={className ? `segmented-control ${className}` : "segmented-control"}>
+      {options.map((option) => (
+        <button
+          aria-pressed={value === option.value}
+          className={value === option.value ? "is-active" : ""}
+          key={option.value}
+          type="button"
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 const FOCUSABLE = 'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
 
 function Demo() {
-  const initialRef = useRef<DemoConfig>(undefined as unknown as DemoConfig);
-  if (!initialRef.current) initialRef.current = resolveInitialConfig();
-  const initial = initialRef.current;
+  const [config, setConfig] = useState<DemoConfig>(resolveInitialConfig);
+  const patch = useCallback((changes: Partial<DemoConfig>) => {
+    setConfig((current) => ({ ...current, ...changes }));
+  }, []);
+
+  const {
+    mode, theme, digitCount, numberValue, rowCount, cellsPerRow, textAlign, verticalAlign,
+    message, durationMs, renderer, seamLines, iconEnabled, iconRow, iconCell, playSound, soundParams,
+  } = config;
 
   const [animationKey, setAnimationKey] = useState(0);
-  const [mode, setMode] = useState<DisplayMode>(initial.mode);
-  const [theme, setTheme] = useState<ThemeMode>(initial.theme);
-  const [digitCount, setDigitCount] = useState(initial.digitCount);
-  const [numberValue, setNumberValue] = useState(initial.numberValue);
-  const [rowCount, setRowCount] = useState(initial.rowCount);
-  const [cellsPerRow, setCellsPerRow] = useState(initial.cellsPerRow);
-  const [textAlign, setTextAlign] = useState<DemoTextAlign>(initial.textAlign);
-  const [verticalAlign, setVerticalAlign] = useState<DemoVerticalAlign>(initial.verticalAlign);
-  const [message, setMessage] = useState(initial.message);
-  const [durationMs, setDurationMs] = useState(initial.durationMs);
-  const [renderer, setRenderer] = useState<SplitFlapRenderer>(initial.renderer);
-  const [seamLines, setSeamLines] = useState<1 | 2>(initial.seamLines);
-  const [playSound, setPlaySound] = useState(initial.playSound);
-  const [soundParams, setSoundParams] = useState<FlapSoundParams>(() => ({ ...initial.soundParams }));
-  const [iconEnabled, setIconEnabled] = useState(initial.iconEnabled);
-  const [iconRow, setIconRow] = useState(initial.iconRow);
-  const [iconCell, setIconCell] = useState(initial.iconCell);
-
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
 
@@ -340,11 +388,11 @@ function Demo() {
   const [displayWidth, setDisplayWidth] = useState(0);
   const [displayGapEm, setDisplayGapEm] = useState(CELL_GAP_EM);
 
-  // Push sound params into the engine on mount so a shared/restored config sounds right.
+  // Keep the engine in sync with the demo's sound params — covers the initial
+  // shared/restored config, slider changes, and resets alike.
   useEffect(() => {
-    setFlapSoundParams(initial.soundParams);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setFlapSoundParams(soundParams);
+  }, [soundParams]);
 
   const rows = useMemo<SplitFlapRowConfig[]>(() => {
     return wrapText(message, rowCount, cellsPerRow).map((value, index) => ({
@@ -367,32 +415,14 @@ function Demo() {
     ? Math.min(mode === "number" ? MAX_NUMBER_FONT_SIZE : MAX_TEXT_FONT_SIZE, displayWidth / displayWidthUnits)
     : undefined;
 
-  const config = useMemo<DemoConfig>(() => ({
-    mode,
-    theme,
-    digitCount,
-    numberValue,
-    rowCount,
-    cellsPerRow,
-    textAlign,
-    verticalAlign,
-    message,
-    durationMs,
-    renderer,
-    seamLines,
-    iconEnabled,
-    iconRow,
-    iconCell,
-    playSound,
-    soundParams,
-  }), [
-    mode, theme, digitCount, numberValue, rowCount, cellsPerRow, textAlign, verticalAlign, message,
-    durationMs, renderer, seamLines, iconEnabled, iconRow, iconCell, playSound, soundParams,
-  ]);
-
-  // Persist the current config (debounced) so it survives reloads.
+  // Persist the current config (debounced) so it survives reloads. The mount
+  // run only echoes what was just loaded, so skip it.
+  const hasPersisted = useRef(false);
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!hasPersisted.current) {
+      hasPersisted.current = true;
+      return;
+    }
     const id = window.setTimeout(() => {
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
@@ -476,15 +506,30 @@ function Demo() {
 
   const handleDigitCount = (nextValue: number) => {
     const nextDigits = clamp(Math.trunc(nextValue), 1, 8);
-    setDigitCount(nextDigits);
-    setNumberValue((current) => clamp(current, 0, (10 ** nextDigits) - 1));
-    setIconCell((current) => clamp(current, 0, nextDigits - 1));
+    setConfig((current) => ({
+      ...current,
+      digitCount: nextDigits,
+      numberValue: clamp(current.numberValue, 0, (10 ** nextDigits) - 1),
+      iconCell: clamp(current.iconCell, 0, nextDigits - 1),
+    }));
   };
 
   const handleRowCount = (nextValue: number) => {
     const nextRows = clamp(Math.trunc(nextValue), 1, 12);
-    setRowCount(nextRows);
-    setIconRow((current) => clamp(current, 0, nextRows - 1));
+    setConfig((current) => ({
+      ...current,
+      rowCount: nextRows,
+      iconRow: clamp(current.iconRow, 0, nextRows - 1),
+    }));
+  };
+
+  const handleCellsPerRow = (nextValue: number) => {
+    const nextCells = clamp(nextValue, 4, 24);
+    setConfig((current) => ({
+      ...current,
+      cellsPerRow: nextCells,
+      iconCell: clamp(current.iconCell, 0, nextCells - 1),
+    }));
   };
 
   const handleReplay = () => {
@@ -518,24 +563,7 @@ function Demo() {
   };
 
   const handleResetAll = () => {
-    setMode(DEFAULTS.mode);
-    setTheme(DEFAULTS.theme);
-    setDigitCount(DEFAULTS.digitCount);
-    setNumberValue(DEFAULTS.numberValue);
-    setRowCount(DEFAULTS.rowCount);
-    setCellsPerRow(DEFAULTS.cellsPerRow);
-    setTextAlign(DEFAULTS.textAlign);
-    setVerticalAlign(DEFAULTS.verticalAlign);
-    setMessage(DEFAULTS.message);
-    setDurationMs(DEFAULTS.durationMs);
-    setRenderer(DEFAULTS.renderer);
-    setSeamLines(DEFAULTS.seamLines);
-    setIconEnabled(DEFAULTS.iconEnabled);
-    setIconRow(DEFAULTS.iconRow);
-    setIconCell(DEFAULTS.iconCell);
-    setPlaySound(DEFAULTS.playSound);
-    setSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
-    setFlapSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
+    setConfig({ ...DEFAULTS, soundParams: { ...DEFAULT_FLAP_SOUND_PARAMS } });
   };
 
   const rendererLabel = RENDERERS.find((option) => option.value === renderer)?.label ?? renderer;
@@ -544,12 +572,10 @@ function Demo() {
     : `${rowCount} rows × ${cellsPerRow} cells · ${textAlign}/${verticalAlign} · ${rendererLabel}`;
 
   const updateSoundParam = (key: keyof FlapSoundParams, value: number) => {
-    setSoundParams((prev) => ({ ...prev, [key]: value }));
-    setFlapSoundParams({ [key]: value } as Partial<FlapSoundParams>);
+    setConfig((current) => ({ ...current, soundParams: { ...current.soundParams, [key]: value } }));
   };
   const resetSoundParams = () => {
-    setSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
-    setFlapSoundParams({ ...DEFAULT_FLAP_SOUND_PARAMS });
+    patch({ soundParams: { ...DEFAULT_FLAP_SOUND_PARAMS } });
   };
   const soundField = (
     label: string,
@@ -582,7 +608,7 @@ function Demo() {
       <div className="stage">
         <div className="display-scroll" ref={displayScrollRef}>
           <SplitFlapDisplay
-            animate={animateFromUrl()}
+            animate={ANIMATE}
             animationKey={animationKey}
             className={`flight-wall ${mode === "number" ? "flight-wall-number" : "flight-wall-text"}`}
             digitCount={mode === "number" ? digitCount : undefined}
@@ -634,7 +660,6 @@ function Demo() {
       <div
         className="sidebar-backdrop"
         data-open={sidebarOpen}
-        hidden={!sidebarOpen}
         onClick={closeSidebar}
       />
 
@@ -661,24 +686,7 @@ function Demo() {
           <details className="control-group" open>
             <summary>Content</summary>
             <div className="control-body">
-              <div className="segmented-control">
-                <button
-                  aria-pressed={mode === "text"}
-                  className={mode === "text" ? "is-active" : ""}
-                  type="button"
-                  onClick={() => setMode("text")}
-                >
-                  Text
-                </button>
-                <button
-                  aria-pressed={mode === "number"}
-                  className={mode === "number" ? "is-active" : ""}
-                  type="button"
-                  onClick={() => setMode("number")}
-                >
-                  Number
-                </button>
-              </div>
+              <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={(value) => patch({ mode: value })} />
 
               {mode === "number" ? (
                 <label className="field">
@@ -690,7 +698,7 @@ function Demo() {
                     type="number"
                     value={resolvedNumber}
                     onChange={(event) => {
-                      setNumberValue(clamp(Number(event.currentTarget.value || 0), 0, numberMax));
+                      patch({ numberValue: clamp(Number(event.currentTarget.value || 0), 0, numberMax) });
                     }}
                   />
                 </label>
@@ -698,65 +706,25 @@ function Demo() {
                 <>
                   <label className="field">
                     <span>Text</span>
-                    <textarea value={message} onChange={(event) => setMessage(event.currentTarget.value)} />
+                    <textarea value={message} onChange={(event) => patch({ message: event.currentTarget.value })} />
                   </label>
                   <div className="field align-field">
                     <span>Horizontal</span>
-                    <div className="segmented-control segmented-control-three">
-                      <button
-                        aria-pressed={textAlign === "left"}
-                        className={textAlign === "left" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setTextAlign("left")}
-                      >
-                        Left
-                      </button>
-                      <button
-                        aria-pressed={textAlign === "center"}
-                        className={textAlign === "center" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setTextAlign("center")}
-                      >
-                        Center
-                      </button>
-                      <button
-                        aria-pressed={textAlign === "right"}
-                        className={textAlign === "right" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setTextAlign("right")}
-                      >
-                        Right
-                      </button>
-                    </div>
+                    <SegmentedControl
+                      className="segmented-control-three"
+                      options={TEXT_ALIGN_OPTIONS}
+                      value={textAlign}
+                      onChange={(value) => patch({ textAlign: value })}
+                    />
                   </div>
                   <div className="field align-field">
                     <span>Vertical</span>
-                    <div className="segmented-control segmented-control-three">
-                      <button
-                        aria-pressed={verticalAlign === "top"}
-                        className={verticalAlign === "top" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setVerticalAlign("top")}
-                      >
-                        Top
-                      </button>
-                      <button
-                        aria-pressed={verticalAlign === "center"}
-                        className={verticalAlign === "center" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setVerticalAlign("center")}
-                      >
-                        Center
-                      </button>
-                      <button
-                        aria-pressed={verticalAlign === "bottom"}
-                        className={verticalAlign === "bottom" ? "is-active" : ""}
-                        type="button"
-                        onClick={() => setVerticalAlign("bottom")}
-                      >
-                        Bottom
-                      </button>
-                    </div>
+                    <SegmentedControl
+                      className="segmented-control-three"
+                      options={VERTICAL_ALIGN_OPTIONS}
+                      value={verticalAlign}
+                      onChange={(value) => patch({ verticalAlign: value })}
+                    />
                   </div>
                 </>
               )}
@@ -798,11 +766,7 @@ function Demo() {
                       min={4}
                       type="range"
                       value={cellsPerRow}
-                      onChange={(event) => {
-                        const nextCells = clamp(Number(event.currentTarget.value), 4, 24);
-                        setCellsPerRow(nextCells);
-                        setIconCell((current) => clamp(current, 0, nextCells - 1));
-                      }}
+                      onChange={(event) => handleCellsPerRow(Number(event.currentTarget.value))}
                     />
                     <output>{cellsPerRow}</output>
                   </label>
@@ -816,63 +780,22 @@ function Demo() {
             <div className="control-body">
               <div className="field">
                 <span>Theme</span>
-                <div className="segmented-control">
-                  <button
-                    aria-pressed={theme === "dark"}
-                    className={theme === "dark" ? "is-active" : ""}
-                    type="button"
-                    onClick={() => setTheme("dark")}
-                  >
-                    Dark
-                  </button>
-                  <button
-                    aria-pressed={theme === "light"}
-                    className={theme === "light" ? "is-active" : ""}
-                    type="button"
-                    onClick={() => setTheme("light")}
-                  >
-                    Light
-                  </button>
-                </div>
+                <SegmentedControl options={THEME_OPTIONS} value={theme} onChange={(value) => patch({ theme: value })} />
               </div>
 
               <div className="field">
                 <span>Renderer</span>
-                <div className="segmented-control renderer-segmented">
-                  {RENDERERS.map((option) => (
-                    <button
-                      aria-pressed={renderer === option.value}
-                      className={renderer === option.value ? "is-active" : ""}
-                      key={option.value}
-                      type="button"
-                      onClick={() => setRenderer(option.value)}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  className="renderer-segmented"
+                  options={RENDERERS}
+                  value={renderer}
+                  onChange={(value) => patch({ renderer: value })}
+                />
               </div>
 
               <div className="field">
                 <span>Center gap</span>
-                <div className="segmented-control">
-                  <button
-                    aria-pressed={seamLines === 2}
-                    className={seamLines === 2 ? "is-active" : ""}
-                    type="button"
-                    onClick={() => setSeamLines(2)}
-                  >
-                    2 lines
-                  </button>
-                  <button
-                    aria-pressed={seamLines === 1}
-                    className={seamLines === 1 ? "is-active" : ""}
-                    type="button"
-                    onClick={() => setSeamLines(1)}
-                  >
-                    1 line
-                  </button>
-                </div>
+                <SegmentedControl options={SEAM_OPTIONS} value={seamLines} onChange={(value) => patch({ seamLines: value })} />
               </div>
             </div>
           </details>
@@ -888,12 +811,12 @@ function Demo() {
                   step={50}
                   type="range"
                   value={durationMs}
-                  onChange={(event) => setDurationMs(Number(event.currentTarget.value))}
+                  onChange={(event) => patch({ durationMs: Number(event.currentTarget.value) })}
                 />
                 <output>{durationMs}ms</output>
               </label>
               <label className="check-field">
-                <input checked={iconEnabled} type="checkbox" onChange={(event) => setIconEnabled(event.currentTarget.checked)} />
+                <input checked={iconEnabled} type="checkbox" onChange={(event) => patch({ iconEnabled: event.currentTarget.checked })} />
                 <span>Add Marvin to animation</span>
               </label>
 
@@ -907,7 +830,7 @@ function Demo() {
                         min={0}
                         type="range"
                         value={resolvedIconRow}
-                        onChange={(event) => setIconRow(Number(event.currentTarget.value))}
+                        onChange={(event) => patch({ iconRow: Number(event.currentTarget.value) })}
                       />
                       <output>{resolvedIconRow + 1}</output>
                     </label>
@@ -919,7 +842,7 @@ function Demo() {
                       min={0}
                       type="range"
                       value={resolvedIconCell}
-                      onChange={(event) => setIconCell(Number(event.currentTarget.value))}
+                      onChange={(event) => patch({ iconCell: Number(event.currentTarget.value) })}
                     />
                     <output>{resolvedIconCell + 1}</output>
                   </label>
@@ -940,7 +863,7 @@ function Demo() {
                       const next = event.currentTarget.checked;
                       // Unlock audio within this click so flaps can play later.
                       if (next) primeFlapSound();
-                      setPlaySound(next);
+                      patch({ playSound: next });
                     }}
                   />
                   <span>Play sound</span>

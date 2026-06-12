@@ -292,7 +292,10 @@ function labelForRow(row: NormalizedRow): string {
 
 /** A row that renders as nothing but padding — the candidates to move around. */
 function isBlankRow(row: NormalizedRow): boolean {
-  return Array.from(row.value).every((char) => char === row.padChar);
+  for (const char of row.value) {
+    if (char !== row.padChar) return false;
+  }
+  return true;
 }
 
 /**

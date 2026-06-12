@@ -28,7 +28,8 @@ textarea {
   --border: rgb(255 255 255 / 0.12);
   --accent: #a855f7;
   --accent-contrast: #ffffff;
-  --accent-gradient: linear-gradient(135deg, #f97316 0%, #ec4899 50%, #7c3aed 100%);
+  --accent-warm: #f97316;
+  --accent-gradient: linear-gradient(135deg, var(--accent-warm) 0%, #ec4899 50%, #7c3aed 100%);
   --accent-gradient-hover: linear-gradient(135deg, #fb8c3c 0%, #f25aa8 50%, #8b4df0 100%);
   --input-bg: #0e1210;
   --stage-bg: #0b0d0c;
@@ -193,11 +194,14 @@ textarea {
   z-index: 30;
   background: rgb(0 0 0 / 0.5);
   opacity: 0;
-  transition: opacity 0.25s ease;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
 }
 
 .sidebar-backdrop[data-open="true"] {
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s ease;
 }
 
 .sidebar {
@@ -536,7 +540,7 @@ output {
 /* A native range can't show an outline reliably, so the knob (and fill)
    switch to the gradient's orange to signal keyboard focus. */
 input[type="range"]:focus-visible {
-  accent-color: #f97316;
+  accent-color: var(--accent-warm);
   outline: none;
 }
 
