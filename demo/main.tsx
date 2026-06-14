@@ -20,7 +20,7 @@ type DemoTextAlign = SplitFlapTextAlign;
 type DemoVerticalAlign = SplitFlapVerticalAlign;
 
 const REPO_URL = "https://github.com/ashtom/react-split-flap";
-const STORAGE_KEY = "react-split-flap-demo:v1";
+const STORAGE_KEY = "react-split-flap-display-demo:v1";
 
 const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
 const CELL_WIDTH_EM = 1.067;
