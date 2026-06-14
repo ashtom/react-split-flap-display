@@ -1,0 +1,50 @@
+name: Publish to npm
+
+# Publishes @ashtom/react-split-flap-display to npm when a GitHub Release is
+# published. The release tag should match the version in package.json; npm
+# itself rejects a version that already exists, which is the backstop guard.
+#
+# Setup required once:
+#   1. Create an npm Automation access token with publish rights for the
+#      @ashtom scope (npmjs.com -> Access Tokens). Automation tokens bypass 2FA,
+#      which CI needs.
+#   2. Add it as a repository secret named NPM_TOKEN
+#      (Settings -> Secrets and variables -> Actions).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # enables npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Don't run on forks that may have inherited this workflow.
+    if: github.repository == 'ashtom/react-split-flap-display'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build and test
+        run: pnpm test
+
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
