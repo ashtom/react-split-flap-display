@@ -22,7 +22,7 @@ This repo is roughly **20× larger** (~2,800 LOC vs ~150).
 | Theming | `theme="light"/"dark"`, size variants, props for bg/font | CSS variables (`--rsf-cell-width`, `--rsf-face-bg`, `--rsf-highlight-color`, `--rsf-glyph-shift`, …); scales with `font-size` |
 | Timing model | single `timing` interval (30/60ms) | `tickMs` + `decelerationTailMs[]` tail, `digitStaggerMs`, `rowStaggerMs`, `launchDelayMs`, `iconPauseMs` |
 | Tests / docs | (mostly demo) | 6 node-test suites + `docs/performance-profile.md`, `docs/renderer_plan.md`, `docs/optimization.md` |
-| Status | published on npm as `react-split-flap` | `0.1.0`, unpublished |
+| Status | published on npm as `react-split-flap` | `0.2.0`, unpublished |
 
 ## Architecture differences
 
@@ -56,7 +56,7 @@ ReactNode content.
 
 The npm name `react-split-flap` is taken by `akira02` (their `package.json`
 declares `name: "react-split-flap"`). This repo originally shared that name, so
-to avoid the collision it publishes as `react-split-flap-display`, signalling the
+to avoid the collision it is named `react-split-flap-display`, signalling the
 multi-row board / multi-renderer angle. Other options considered:
 
 - **Scoped name** — `@your-org/react-split-flap`.
