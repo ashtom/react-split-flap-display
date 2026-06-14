@@ -1,15 +1,16 @@
 name: Publish to npm
 
-# Publishes @ashtom/react-split-flap-display to npm when a GitHub Release is
-# published. The release tag should match the version in package.json; npm
-# itself rejects a version that already exists, which is the backstop guard.
+# Publishes @ashtom/react-split-flap-display to npm via OIDC trusted publishing
+# when a GitHub Release is published. No npm token is required — authentication
+# happens over OIDC, and provenance is generated automatically.
 #
-# Setup required once:
-#   1. Create an npm Automation access token with publish rights for the
-#      @ashtom scope (npmjs.com -> Access Tokens). Automation tokens bypass 2FA,
-#      which CI needs.
-#   2. Add it as a repository secret named NPM_TOKEN
-#      (Settings -> Secrets and variables -> Actions).
+# Setup (already done once on npmjs.com): the package's
+# Settings -> Trusted Publisher is configured for GitHub Actions with
+#   repository: ashtom/react-split-flap-display
+#   workflow:   publish.yml
+#
+# The release tag should match the version in package.json; npm rejects a
+# version that already exists, which is the backstop guard.
 
 on:
   release:
@@ -18,7 +19,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write # enables npm provenance
+  id-token: write # required for OIDC trusted publishing (also enables provenance)
 
 jobs:
   publish:
@@ -34,9 +35,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: pnpm
+
+      # Trusted publishing needs npm >= 11.5.1; ensure it regardless of the
+      # version bundled with Node.
+      - name: Update npm
+        run: npm install -g npm@latest
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -45,6 +51,4 @@ jobs:
         run: pnpm test
 
       - name: Publish
-        run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish
