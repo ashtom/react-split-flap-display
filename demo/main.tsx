@@ -19,8 +19,8 @@ type ThemeMode = "dark" | "light";
 type DemoTextAlign = SplitFlapTextAlign;
 type DemoVerticalAlign = SplitFlapVerticalAlign;
 
-const REPO_URL = "https://github.com/ashtom/react-split-flap";
-const STORAGE_KEY = "react-split-flap-demo:v1";
+const REPO_URL = "https://github.com/ashtom/react-split-flap-display";
+const STORAGE_KEY = "react-split-flap-display-demo:v1";
 
 const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
 const CELL_WIDTH_EM = 1.067;
@@ -937,7 +937,7 @@ function Demo() {
           </div>
           <a className="repo-link" href={REPO_URL} target="_blank" rel="noreferrer">
             <GitHubIcon />
-            <span>ashtom/react-split-flap</span>
+            <span>ashtom/react-split-flap-display</span>
           </a>
         </footer>
       </aside>

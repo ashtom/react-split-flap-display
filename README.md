@@ -1,26 +1,34 @@
-# React Split-Flap
+# React Split-Flap Display
 
-Configurable split-flap display components for React.
+A split-flap display for React — the mechanical departure boards from airports
+and train stations, where every character flips through the alphabet until it
+clicks into place.
 
-The package is a standalone extraction of a production split-flap animation pattern:
+```tsx
+import { SplitFlapDisplay } from "react-split-flap-display";
+import "react-split-flap-display/styles.css";
 
-- one or more rows
-- numeric displays with fixed digit counts
-- text displays with fixed cell counts
-- configurable alphabet
-- configurable timing and deceleration
-- hidden columns rendered as empty space within a row
-- highlight columns (e.g. a yellow "delayed" flag) on chosen cells
-- imperative per-line updates that animate one line (or an atomic batch) at a time
-- optional synthesized split-flap "clack" sound while animating
-- optional icon slot inside a chosen row/cell
-- CSS variables for sizing, color, borders, and physical flap styling
-- a pluggable rendering backend (DOM, 2D canvas, or WebGL) that keeps large boards at 60fps
+<SplitFlapDisplay value={1234} digitCount={4} />;
+```
+
+Use it for a single number, a multi-row board of text, or a large live-updating
+display. It can render with DOM, canvas, or WebGL — the canvas and WebGL paths
+stay at 60fps on large boards (into the thousands of cells) where the DOM
+renderer drops frames.
+
+**What you can build**
+
+- **Numbers or text** — fixed-digit readouts, or multi-row text on a fixed grid, with configurable alignment and alphabet.
+- **Live updates** — update it imperatively through a ref: animate just the line that changed, or commit several lines as one atomic update.
+- **Board details** — gap columns, highlighted columns for a "delayed" flag, an icon slot, and an optional synthesized "clack".
+- **Theming** — size, color, borders, and the flap itself, all through CSS variables.
+
+Try it live in the [demo](#development).
 
 ## Install
 
 ```sh
-pnpm add react-split-flap
+pnpm add react-split-flap-display
 ```
 
 For local use before publishing:
@@ -32,8 +40,8 @@ pnpm add ../react-split-flap
 Import the component and styles:
 
 ```tsx
-import { SplitFlapDisplay } from "react-split-flap";
-import "react-split-flap/styles.css";
+import { SplitFlapDisplay } from "react-split-flap-display";
+import "react-split-flap-display/styles.css";
 ```
 
 ## Number Display
@@ -81,6 +89,26 @@ Use `textAlign="left"` or `textAlign="right"` to keep text flush to an edge, or 
 ```
 
 `rollEvenWhenSettled` makes cells that already match the target do a full alphabet rotation and land back on the same character. This is useful for padded spaces in headline rows.
+
+## Alphabet
+
+Each cell rolls through a fixed alphabet to reach its target character. The
+default is `" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789.:"` — space, `A–Z`, a heart,
+digits, and `.:` — and is exported as `DEFAULT_ALPHABET`. Pass `alphabet` to
+change it, as a string or an array of single characters:
+
+```tsx
+<SplitFlapDisplay
+  rows={[{ value: "LEVEL 3", length: 7 }]}
+  alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+/>
+```
+
+The order matters: cells roll forward through the alphabet in the order you
+give, so it also sets the sequence of characters seen during a flip. A target
+character that is not in the alphabet renders as the pad character (a blank).
+Set `alphabet` at the top level to apply it to every row, or per row in a row
+config.
 
 ## Hidden Columns
 
@@ -136,7 +164,7 @@ cut off rather than wrapped onto another line.
 
 ```tsx
 import { useRef } from "react";
-import { SplitFlapDisplay, type SplitFlapDisplayHandle } from "react-split-flap";
+import { SplitFlapDisplay, type SplitFlapDisplayHandle } from "react-split-flap-display";
 
 function Board() {
   const board = useRef<SplitFlapDisplayHandle>(null);
@@ -196,7 +224,7 @@ from a control, call `primeFlapSound()` inside that click handler to unlock the
 audio context up front:
 
 ```tsx
-import { SplitFlapDisplay, primeFlapSound } from "react-split-flap";
+import { SplitFlapDisplay, primeFlapSound } from "react-split-flap-display";
 
 <label>
   <input

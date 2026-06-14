@@ -55,9 +55,9 @@ ReactNode content.
 ## Naming collision
 
 The npm name `react-split-flap` is taken by `akira02` (their `package.json`
-declares `name: "react-split-flap"`, and so does this repo). Publishing to that
-name is not possible. Options:
+declares `name: "react-split-flap"`). This repo originally shared that name, so
+to avoid the collision it publishes as `react-split-flap-display`, signalling the
+multi-row board / multi-renderer angle. Other options considered:
 
-- **Scoped name** — `@your-org/react-split-flap` (most common path).
-- **Rename** — e.g. `react-split-flap-board`, `split-flap-react`, to signal the
-  multi-row / multi-renderer angle.
+- **Scoped name** — `@your-org/react-split-flap`.
+- **Alternate rename** — e.g. `react-split-flap-board`, `split-flap-react`.
