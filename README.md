@@ -106,7 +106,8 @@ change it, as a string or an array of single characters:
 
 The order matters: cells roll forward through the alphabet in the order you
 give, so it also sets the sequence of characters seen during a flip. A target
-character that is not in the alphabet renders as the pad character (a blank).
+character that is not in the alphabet renders as the pad character (`padChar`,
+a blank by default).
 Set `alphabet` at the top level to apply it to every row, or per row in a row
 config.
 
