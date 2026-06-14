@@ -62,7 +62,7 @@ Values are clamped to the available digits. For `digitCount={4}`, numbers larger
 <SplitFlapDisplay
   textAlign="center"
   rows={[
-    { value: "TURN PODCASTS", length: 17, rollEvenWhenSettled: true },
+    { value: "TURN SESSIONS", length: 17, rollEvenWhenSettled: true },
     { value: "INTO A SEARCHABLE", length: 17, rollEvenWhenSettled: true, startDelayMs: 33 },
     { value: "LIBRARY", length: 17, rollEvenWhenSettled: true, startDelayMs: 66 },
   ]}
