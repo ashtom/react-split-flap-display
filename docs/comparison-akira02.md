@@ -54,10 +54,12 @@ ReactNode content.
 
 ## Naming collision
 
-The npm name `react-split-flap` is taken by `akira02` (their `package.json`
-declares `name: "react-split-flap"`). This repo originally shared that name, so
-to avoid the collision it is named `react-split-flap-display`, signalling the
-multi-row board / multi-renderer angle. Other options considered:
+The unscoped npm name `react-split-flap` is taken by `akira02` (Chiaki.C,
+`0.1.7`), and `react-split-flap-display` is taken too — by an unrelated Solari
+component from `robonyong` (`0.5.0`, published since 2018). This repo originally
+shared the first name, so to avoid both collisions it publishes under a scope as
+`@ashtom/react-split-flap-display`. A scope is per-account, so it can't collide
+regardless of what unscoped names are taken.
 
-- **Scoped name** — `@your-org/react-split-flap`.
-- **Alternate rename** — e.g. `react-split-flap-board`, `split-flap-react`.
+Unscoped alternatives that were free at the time of writing, if a scope is ever
+undesirable: `react-split-flap-board`, `split-flap-react`, `react-splitflap`.

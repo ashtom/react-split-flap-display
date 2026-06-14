@@ -5,8 +5,8 @@ and train stations, where every character flips through the alphabet until it
 clicks into place.
 
 ```tsx
-import { SplitFlapDisplay } from "react-split-flap-display";
-import "react-split-flap-display/styles.css";
+import { SplitFlapDisplay } from "@ashtom/react-split-flap-display";
+import "@ashtom/react-split-flap-display/styles.css";
 
 <SplitFlapDisplay value={1234} digitCount={4} />;
 ```
@@ -28,7 +28,7 @@ Try it live in the [demo](#development).
 ## Install
 
 ```sh
-pnpm add react-split-flap-display
+pnpm add @ashtom/react-split-flap-display
 ```
 
 For local use before publishing:
@@ -40,8 +40,8 @@ pnpm add ../react-split-flap
 Import the component and styles:
 
 ```tsx
-import { SplitFlapDisplay } from "react-split-flap-display";
-import "react-split-flap-display/styles.css";
+import { SplitFlapDisplay } from "@ashtom/react-split-flap-display";
+import "@ashtom/react-split-flap-display/styles.css";
 ```
 
 ## Number Display
@@ -165,7 +165,7 @@ cut off rather than wrapped onto another line.
 
 ```tsx
 import { useRef } from "react";
-import { SplitFlapDisplay, type SplitFlapDisplayHandle } from "react-split-flap-display";
+import { SplitFlapDisplay, type SplitFlapDisplayHandle } from "@ashtom/react-split-flap-display";
 
 function Board() {
   const board = useRef<SplitFlapDisplayHandle>(null);
@@ -225,7 +225,7 @@ from a control, call `primeFlapSound()` inside that click handler to unlock the
 audio context up front:
 
 ```tsx
-import { SplitFlapDisplay, primeFlapSound } from "react-split-flap-display";
+import { SplitFlapDisplay, primeFlapSound } from "@ashtom/react-split-flap-display";
 
 <label>
   <input
