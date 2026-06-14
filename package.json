@@ -4,6 +4,12 @@
   "description": "Configurable split-flap display components for React.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashtom/react-split-flap-display.git"
+  },
+  "homepage": "https://github.com/ashtom/react-split-flap-display#readme",
+  "bugs": "https://github.com/ashtom/react-split-flap-display/issues",
   "publishConfig": {
     "access": "public"
   },
