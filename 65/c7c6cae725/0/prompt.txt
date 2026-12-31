@@ -1,0 +1,17 @@
+Open Vercel auth
+
+---
+
+Done
+
+---
+
+Show me the demo before/after your changes
+
+---
+
+Nah, your code only changes the colors. The sidebar was built earlier.
+
+---
+
+Revert the color change and deploy again
