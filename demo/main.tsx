@@ -1,6 +1,7 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  DEFAULT_ALPHABET,
   DEFAULT_FLAP_SOUND_PARAMS,
   type FlapSoundParams,
   SplitFlapDisplay,
@@ -19,10 +20,11 @@ type ThemeMode = "dark" | "light";
 type DemoTextAlign = SplitFlapTextAlign;
 type DemoVerticalAlign = SplitFlapVerticalAlign;
 
-const REPO_URL = "https://github.com/ashtom/react-split-flap";
+const REPO_URL = "https://github.com/ashtom/react-split-flap-display";
 const STORAGE_KEY = "react-split-flap-display-demo:v1";
 
-const TEXT_ALPHABET = new Set(Array.from(" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789"));
+const DEMO_ALPHABET = DEFAULT_ALPHABET + "-";
+const TEXT_ALPHABET = new Set(DEMO_ALPHABET);
 const CELL_WIDTH_EM = 1.067;
 const CELL_GAP_EM = 0.25;
 const MAX_NUMBER_FONT_SIZE = 80;
@@ -71,7 +73,7 @@ const URL_MAX_COLS = 80;
 
 const optionValues = <T,>(options: ReadonlyArray<SegmentedOption<T>>) => options.map((option) => option.value);
 
-const DEFAULT_MESSAGE = "TURN SESSIONS INTO A SEARCHABLE LIBRARY";
+const DEFAULT_MESSAGE = "The Git forge for agent-human collaboration";
 
 // Every field the demo can persist, share, and reset. One source of truth.
 type DemoConfig = {
@@ -253,6 +255,8 @@ function fillMessage(rowCount: number, cellsPerRow: number): string {
 function resolveInitialConfig(): DemoConfig {
   const stored = readStoredConfig();
   const config: DemoConfig = { ...DEFAULTS, ...stored };
+  // Refresh the previous sample without overwriting custom messages.
+  if (config.message === "TURN SESSIONS INTO A SEARCHABLE LIBRARY") config.message = DEFAULT_MESSAGE;
   // Persisted JSON can hold anything — only spread soundParams if it is a plain object.
   const storedSound: unknown = stored.soundParams;
   config.soundParams = {
@@ -329,6 +333,7 @@ function buildSnippet(config: DemoConfig): string {
     .join("\n");
   return [
     "<SplitFlapDisplay",
+    `  alphabet={${JSON.stringify(DEMO_ALPHABET)}}`,
     `  textAlign="${config.textAlign}"`,
     `  verticalAlign="${config.verticalAlign}"`,
     `  renderer="${config.renderer}"`,
@@ -617,6 +622,7 @@ function Demo() {
       <div className="stage">
         <div className="display-scroll" ref={displayScrollRef}>
           <SplitFlapDisplay
+            alphabet={mode === "text" ? DEMO_ALPHABET : undefined}
             animate={ANIMATE}
             animationKey={animationKey}
             className={`flight-wall ${mode === "number" ? "flight-wall-number" : "flight-wall-text"}`}
@@ -937,7 +943,7 @@ function Demo() {
           </div>
           <a className="repo-link" href={REPO_URL} target="_blank" rel="noreferrer">
             <GitHubIcon />
-            <span>ashtom/react-split-flap</span>
+            <span>ashtom/react-split-flap-display</span>
           </a>
         </footer>
       </aside>

@@ -1,5 +1,7 @@
 # Performance Profile: 12 x 24 Replay
 
+> **Archived snapshot from 2026-05-27.** This records the work and assumptions at that time. See the [current guide](../../README.md) for supported options and defaults.
+
 Captured on the `optimize-large-display-animation` branch against the built demo preview on May 26, 2026.
 
 ## Scenario
@@ -11,12 +13,7 @@ Captured on the `optimize-large-display-animation` branch against the built demo
 - Replay animation
 - Desktop viewport: 1440 x 1200
 
-Trace files are stored outside the repo:
-
-- `/tmp/react-split-flap-targeted-profiles/targeted-icon-off-12x24.json`
-- `/tmp/react-split-flap-targeted-profiles/targeted-icon-on-same-text-12x24.json`
-- `/tmp/react-split-flap-targeted-profiles/targeted-icon-off-12x24-frames.json`
-- `/tmp/react-split-flap-targeted-profiles/targeted-icon-on-same-text-12x24-frames.json`
+The original trace files were local to the profiling machine and are unavailable in this repository.
 
 ## Frame Buckets
 
@@ -131,7 +128,7 @@ representative.
    falls back to main-thread work and is ~2× slower than the 3D `rotateX` it was
    meant to replace.
 
-## Recommendation (updated)
+## Recommendation in May 2026
 
 - For dense boards, use **`canvas`** (simplest, themeable-by-redraw, flat 60 fps)
   or **`webgl`** (one draw call/frame, most headroom). Both make board size a

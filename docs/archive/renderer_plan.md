@@ -1,5 +1,7 @@
 # Renderer Plan
 
+> **Archived snapshot from 2026-05-27.** This records the work and assumptions at that time. See the [current guide](../../README.md) for supported options and defaults.
+
 How the split-flap board is drawn and animated is now a first-class, pluggable
 choice on the React component (`renderer` prop) rather than something the
 library silently decides from board size. This document explains why, captures
@@ -8,7 +10,7 @@ more rows and columns — including GPU paths.
 
 ## Why this exists
 
-The 12 × 24 profile (`docs/performance-profile.md`) is the controlling evidence:
+The 12 × 24 profile ([performance-profile.md](performance-profile.md)) is the controlling evidence:
 frames start dropping once roughly **190–200 flip faces animate at the same
 time**, and the dominant cost is the browser **compositor** — `Composite/draw`,
 `Layerize`, `UpdateDrawProperties`, and paint-artifact-compositor updates.
@@ -62,7 +64,7 @@ beat. The demo app exposes both under **Motion → Renderer**.
 
 Sequenced cheapest-first. Each tier should be validated with the existing
 profiling method (build the demo, run the 12 × 24 Replay, capture a Chrome
-performance trace, compare against `docs/performance-profile.md`) before
+performance trace, compare against [performance-profile.md](performance-profile.md)) before
 committing to the next.
 
 ### Tier 0 — `dom-fold`: 2.5D `scaleY` fold (cheapest experiment)
@@ -179,7 +181,7 @@ staggering — is identical across renderers.
 ## Recommendation (validated by profiling)
 
 The renderers have now been profiled at 288, 800, and 1800 cells on a real GPU
-(see `docs/performance-profile.md`, "Renderer Comparison"). The data overturns
+(see [performance-profile.md](performance-profile.md), "Renderer Comparison"). The data overturns
 the original Tier 0 hypothesis:
 
 - **Use `canvas` or `webgl` for dense boards.** Both hold a locked 60 fps with

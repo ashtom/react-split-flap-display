@@ -49,13 +49,13 @@ export type { SplitFlapTiming } from "./timeline";
  *   grouped into one batched write. Cheaper scripting churn on dense boards.
  * - `dom-fold`: same DOM/CSS faces with a flat (orthographic) `scaleY` fold
  *   instead of a 3D rotation. Dropping the per-cell 3D context also drops the
- *   GPU layer promotion that makes the `dom` flip cheap, so it is the slowest
- *   path at every size — kept for comparison, not as a performance option.
+ *   GPU layer promotion that makes the `dom` flip cheap, which made it the slowest
+ *   path in the May 2026 benchmark.
  * - `canvas`: a single 2D canvas per board — one layer instead of hundreds of
  *   independently animated faces.
  * - `webgl`: a GPU renderer that draws the whole board as textured quads.
  *
- * See `docs/renderer_plan.md` for the rationale and roadmap.
+ * See the README renderer guide. WebGL is the default and falls back to Canvas.
  */
 export type SplitFlapRenderer = "dom" | "dom-batched" | "dom-fold" | "canvas" | "webgl";
 
@@ -73,7 +73,7 @@ export type SplitFlapRowConfig = {
   /**
    * Column indices (0-based) that render as empty space instead of a flap card.
    * A hidden column still consumes a character of the row's value: with
-   * `value="abcde"` and `hiddenColumns={[2]}`, only "ab" and "de" are shown.
+   * `value="ABCDE"` and `hiddenColumns={[2]}`, only "AB" and "DE" are shown.
    * The row `length`/`digitCount` must include the hidden columns.
    */
   hiddenColumns?: number[];
@@ -116,8 +116,7 @@ export type SplitFlapDisplayProps = {
   /**
    * Height of the center gap between the two flap halves, in lines. `2` (default)
    * draws the seam plus a shadow line above it; `1` draws just the seam for a
-   * thinner gap. Applies to every renderer. Equivalent to setting the
-   * `--rsf-seam-lines` CSS variable.
+   * thinner gap. Applies to every renderer. Sets `--rsf-seam-lines` inline.
    */
   seamLines?: 1 | 2;
   /** Play a synthesized split-flap clack while cells are flipping. Defaults to `false`. */
@@ -151,9 +150,9 @@ export type SplitFlapLineUpdate = {
  * Imperative handle exposed via a ref on `SplitFlapDisplay`. Use it to drive
  * individual lines without re-rendering the whole board from props.
  *
- * - `setLine` rolls a single line to a new value; only that line animates.
- * - `setLines` applies several line updates as one atomic batch so they all
- *   animate together, like a single committed transaction.
+ * - `setLine` rolls a single line to a new value; other rows may finish early or replay.
+ * - `setLines` applies several line updates as one atomic batch with the configured
+ *   row and cell delays.
  *
  * Imperatively-set values take precedence over the matching `rows`/`value` prop
  * for that line until they are changed again.
@@ -796,7 +795,7 @@ function SplitFlapDisplayImpl({
 
   // Values pushed through the imperative handle, keyed by line (row) index. They
   // override the matching prop-derived row until changed, so a `setLine` call
-  // re-animates only that line rather than the whole board.
+  // replaces the value at that index until the next override or remount.
   const [lineOverrides, setLineOverrides] = useState<Map<number, string | number>>(() => new Map());
 
   useImperativeHandle(ref, () => ({

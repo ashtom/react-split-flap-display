@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0
+## Unreleased
+
+- Added an [API reference](docs/api.md), corrected the demo and repository links, and [archived the design notes](docs/archive/README.md).
+
+## [0.2.0](https://github.com/ashtom/react-split-flap-display/releases/tag/v0.2.0) (2026-06-14, npm UTC)
+
+First npm release under `@ashtom/react-split-flap-display`.
 
 ### Breaking changes
 
@@ -21,6 +27,6 @@
 - Redesigned the demo app: settings moved into a right-side sidebar, with
   config persistence, share links, and a copy-code action.
 
-## 0.1.0
+## 0.1.0 (2026-05-26, initial development version)
 
-- Initial release.
+- Initial implementation.

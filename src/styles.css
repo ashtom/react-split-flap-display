@@ -14,16 +14,16 @@
   --rsf-seam: #d7d7d7;
   --rsf-seam-shadow: #b8b8b8;
   /* Height of the center gap between the two flap halves, in lines: 2 (default,
-   * the seam plus its shadow) or 1 (just the seam). Set via the `seamLines`
-   * prop or overridden directly in CSS. */
+   * the seam plus its shadow) or 1 (just the seam). The component sets this inline via
+   * the `seamLines` prop. */
   --rsf-seam-lines: 2;
   --rsf-bottom-edge: #bdbdbd;
   --rsf-flip-duration: 64ms;
   /* Vertical nudge so a glyph's optical center sits on the flap seam. The base
    * value is the long-standing WebKit/Safari value; Blink (Chrome/Edge) and
    * Gecko (Firefox) render the same glyph a little higher, so they get a small
-   * extra nudge down via the @supports blocks below. Exposed as a variable so
-   * an unusual font can be re-tuned. */
+   * extra nudge down via the @supports blocks below. The DOM renderer replaces this
+   * fallback with a measured inline value on the client. */
   --rsf-glyph-shift: -0.067em;
 
   display: inline-flex;

@@ -1,5 +1,7 @@
 # Comparison: this repo vs `akira02/react-split-flap`
 
+> **Archived snapshot from 2026-06-13.** This records the work and assumptions at that time. See the [current guide](../../README.md) for supported options and defaults.
+
 The two libraries share a name and a basic premise (a split-flap display for
 React), but they target different problems. `akira02/react-split-flap` is a
 small DOM-based per-character flip component. This repo is a multi-row board
@@ -21,8 +23,8 @@ This repo is roughly **20× larger** (~2,800 LOC vs ~150).
 | Hidden / highlight columns | none | `hiddenColumns`, `highlightColumns` |
 | Theming | `theme="light"/"dark"`, size variants, props for bg/font | CSS variables (`--rsf-cell-width`, `--rsf-face-bg`, `--rsf-highlight-color`, `--rsf-glyph-shift`, …); scales with `font-size` |
 | Timing model | single `timing` interval (30/60ms) | `tickMs` + `decelerationTailMs[]` tail, `digitStaggerMs`, `rowStaggerMs`, `launchDelayMs`, `iconPauseMs` |
-| Tests / docs | (mostly demo) | 6 node-test suites + `docs/performance-profile.md`, `docs/renderer_plan.md`, `docs/optimization.md` |
-| Status | published on npm as `react-split-flap` | `0.2.0`, unpublished |
+| Tests / docs | (mostly demo) | 6 node-test suites + [performance-profile.md](performance-profile.md), [renderer_plan.md](renderer_plan.md), [optimization.md](optimization.md) |
+| Status | published on npm as `react-split-flap` | Pre-publication snapshot of `0.2.0` |
 
 ## Architecture differences
 

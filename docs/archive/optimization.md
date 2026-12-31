@@ -1,5 +1,7 @@
 # Large Display Animation Optimization
 
+> **Archived snapshot from 2026-05-27.** This records the work and assumptions at that time. See the [current guide](../../README.md) for supported options and defaults.
+
 ## Problem
 
 Large boards such as 12 rows by 24 columns can animate 288 cells at once. The current implementation schedules every cell tick independently and performs DOM writes for each tick. That creates many timer callbacks and bursts of style work during Replay, which can drop frames.
@@ -54,5 +56,5 @@ Large boards such as 12 rows by 24 columns can animate 288 cells at once. The cu
 - Fix 3 is implemented on `optimize-large-display-animation`.
 - Fix 4 is skipped for now.
 - Fix 5 was implemented, made performance worse, and was reverted.
-- Step 9 is complete. See `docs/performance-profile.md`.
+- Step 9 is complete. See [performance-profile.md](performance-profile.md).
 - Step 10 is the recommended next implementation target.
