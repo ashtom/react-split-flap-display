@@ -1,0 +1,67 @@
+{
+  "cli_version": "0.14.2-nightly.202612240615.360fff117",
+  "checkpoint_id": "ab1d71ce3ff6",
+  "session_id": "01a2c9e9-e99c-7a11-b15e-97ce4080df0f",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-31T07:41:37.863618Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "CHANGELOG.md",
+    "README.md",
+    "docs/api.md",
+    "src/CanvasSplitFlap.tsx",
+    "src/SplitFlapDisplay.tsx",
+    "src/WebglSplitFlap.tsx",
+    "src/renderer/scene.ts",
+    "src/renderer/useFlapDisplay.ts",
+    "src/timeline.ts",
+    "src/utils.ts",
+    "tests/animation.test.mjs",
+    "tests/helpers.test.mjs",
+    "tests/imperative.test.mjs",
+    "verify/playback.html",
+    "verify/playback.spec.ts",
+    "verify/playback.tsx"
+  ],
+  "agent": "Codex",
+  "model": "gpt-6.3-astra",
+  "turn_id": "b9f751c97eb0",
+  "previous_checkpoint_id": "65c7c6cae725",
+  "checkpoint_transcript_start": 579,
+  "transcript_lines_at_start": 579,
+  "compact_transcript_start": 125,
+  "token_usage": {
+    "input_tokens": 58871,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 6937983,
+    "output_tokens": 15453,
+    "api_call_count": 52
+  },
+  "session_token_usage": {
+    "input_tokens": 232004,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 12120099,
+    "output_tokens": 36758,
+    "api_call_count": 127
+  },
+  "redaction": {
+    "replacements": 60,
+    "layers": {
+      "betterleaks": 48,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 12,
+      "custom": 0,
+      "entropy": 47,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 2
+  },
+  "session_metrics": {
+    "turn_count": 11
+  }
+}
