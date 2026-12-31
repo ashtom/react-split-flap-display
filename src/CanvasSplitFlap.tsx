@@ -8,6 +8,7 @@ import {
   drawCellVisual,
   layoutBoard,
   resolveBoardTheme,
+  rowLayoutSignature,
   visualSignature,
 } from "./renderer/scene";
 import { rasterizeSvgIcon } from "./renderer/icon";
@@ -101,7 +102,7 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
       const rowLayout = layout.rows[cell.rowIndex];
       const rect = rowLayout?.cells[cell.cellIndex];
       if (!rect || rect.hidden) continue;
-      const visual = sampleCell(cell.timeline, frame.elapsedMs);
+      const visual = sampleCell(cell.timeline, frame.now - cell.startedAt);
       const key = `${cell.rowIndex}:${cell.cellIndex}`;
       const sig = visualSignature(visual);
       if (!fullRedraw && signaturesRef.current.get(key) === sig) continue;
@@ -178,7 +179,7 @@ export function CanvasSplitFlap(props: ImperativeRendererProps) {
       theme.border,
       Math.round(layout.width),
       Math.round(layout.height),
-      rows.map((row) => row.highlightColumns.join(",")).join(";"),
+      rowLayoutSignature(rows),
     ].join("|");
     if (sig === measureSigRef.current) return false;
     measureSigRef.current = sig;

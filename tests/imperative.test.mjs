@@ -105,3 +105,14 @@ test("hidden columns mount as spacers and skip the consumed character", () => {
   assert.equal(label(container), "ab de");
   act(() => root.unmount());
 });
+
+test("numeric overrides use each row's bounds, width and padding", () => {
+  const { container, ref, root } = mount({
+    rows: [{ value: 1, digitCount: 3, min: 5, max: 25 }, { value: 2, digitCount: 2, max: 12 }],
+  });
+  act(() => ref.current.setLine(0, 99));
+  assert.equal(label(container), "025\n02");
+  act(() => ref.current.setLines([{ line: 0, value: -1 }, { line: 1, value: 100 }]));
+  assert.equal(label(container), "005\n12");
+  act(() => root.unmount());
+});

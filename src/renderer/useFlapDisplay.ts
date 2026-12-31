@@ -5,17 +5,19 @@ import {
   type SplitFlapTiming,
   planCellTimeline,
 } from "../timeline";
+import { splitCharacters } from "../utils";
 import { playFlapClack } from "../sound";
 
 export type BoardCell = {
   rowIndex: number;
   cellIndex: number;
   timeline: CellTimeline;
+  startedAt: number;
 };
 
 export type BoardFrame = {
   cells: BoardCell[];
-  elapsedMs: number;
+  now: number;
 };
 
 export type FlapDisplayOptions = {
@@ -31,19 +33,17 @@ export type FlapDisplayOptions = {
   onComplete?: () => void;
 };
 
-function blanks(row: NormalizedRow): string {
-  return "".padStart(row.digitCount, row.padChar);
-}
+type RowPlayback = {
+  row: NormalizedRow;
+  cells: BoardCell[];
+};
 
 /**
  * Shared animation controller for the imperative (canvas / webgl) renderers.
  *
- * It plans every cell's timeline (reusing the same `planCellTimeline` the DOM
- * batched scheduler uses, so timing is identical across renderers), tracks the
- * previous settled values for replay, runs a single `requestAnimationFrame`
- * loop, honors `startWhenVisible`, and fires `onComplete`. Each frame it calls
- * `draw(frame, fullRedraw)`; the backend decides how to paint. A returned
- * `redraw()` lets the backend repaint the current state after a resize.
+ * Unchanged rows retain their timelines and start times. The board shares
+ * a single animation frame and audio queue across overlapping row updates.
+ * Backends can repaint the current frame after resizing with `redraw()`.
  */
 export function useFlapDisplay(
   options: FlapDisplayOptions,
@@ -62,12 +62,13 @@ export function useFlapDisplay(
     onComplete,
   } = options;
 
-  const prevValuesRef = useRef<string[]>([]);
-  const hasLaunchedRef = useRef(false);
-  const previousKeyRef = useRef(animationKey);
-  const cellsRef = useRef<BoardCell[]>([]);
-  const elapsedRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
+  const playback = useRef<{
+    rows: RowPlayback[];
+    animationKey: string | number;
+    animate: boolean;
+    lastFrame: number;
+  } | null>(null);
+  const frame = useRef<BoardFrame>({ cells: [], now: 0 });
   const drawRef = useRef(draw);
   drawRef.current = draw;
   const onCompleteRef = useRef(onComplete);
@@ -99,41 +100,29 @@ export function useFlapDisplay(
   }, [startWhenVisible, visibilityThreshold, rootRef]);
 
   useEffect(() => {
-    const stop = () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
-    stop();
+    const waiting = animate && !visible;
+    const previous = playback.current;
+    const replay = previous?.animationKey !== animationKey;
+    const start = performance.now();
+    const launchDelay = previous ? 0 : timing.launchDelayMs;
+    const next = rows.map((row, rowIndex): RowPlayback => {
+      const old = previous?.rows[rowIndex];
+      if (!replay && previous?.animate === animate && old?.row === row) return old;
 
-    const finalValues = rows.map((row) => row.value);
-    const keyChanged = animationKey !== previousKeyRef.current;
-    previousKeyRef.current = animationKey;
-
-    const prevSource = !animate
-      ? finalValues
-      : keyChanged
-        ? rows.map(blanks)
-        : rows.map((row, index) => prevValuesRef.current[index] ?? blanks(row));
-
-    const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
-
-    const cells: BoardCell[] = [];
-    let completion = 0;
-    rows.forEach((row, rowIndex) => {
-      const prev = prevSource[rowIndex] ?? "";
-      const target = finalValues[rowIndex] ?? "";
-      const hidden = (row.hiddenColumns ?? []).length ? new Set(row.hiddenColumns) : null;
+      const prev = splitCharacters(replay ? "" : old?.row.value ?? "");
+      const target = splitCharacters(row.value);
+      const cells: BoardCell[] = [];
+      const hidden = new Set(row.hiddenColumns);
       for (let cellIndex = 0; cellIndex < row.digitCount; cellIndex++) {
-        if (hidden?.has(cellIndex)) continue;
+        if (hidden.has(cellIndex)) continue;
         const prevChar = prev[cellIndex] ?? row.padChar;
         const targetChar = target[cellIndex] ?? row.padChar;
         const startDelay = launchDelay
           + row.startDelayMs
           + (rowIndex * timing.rowStaggerMs)
           + (cellIndex * timing.digitStaggerMs);
-        const timeline: CellTimeline = animate
+        const still = waiting ? prevChar : targetChar;
+        const timeline: CellTimeline = animate && !waiting
           ? planCellTimeline({
             alphabet: getAlphabet(rowIndex, cellIndex, row),
             forceFullRotation: row.rollEvenWhenSettled,
@@ -143,50 +132,53 @@ export function useFlapDisplay(
             targetChar,
             timing,
           })
-          : { initialChar: targetChar, finalChar: targetChar, ticks: [], settleMs: 0, completionMs: 0 };
-        cells.push({ rowIndex, cellIndex, timeline });
-        completion = Math.max(completion, timeline.completionMs);
+          : { initialChar: still, finalChar: still, ticks: [], settleMs: 0, completionMs: 0 };
+        cells.push({ rowIndex, cellIndex, timeline, startedAt: start });
       }
+      return { row, cells };
     });
 
-    cellsRef.current = cells;
-    prevValuesRef.current = finalValues;
+    const cells = next.flatMap((line) => line.cells);
+    const paint = (now: number, full: boolean) => {
+      frame.current = { cells, now };
+      drawRef.current(frame.current, full);
+    };
+    // A preview must not consume the initial roll or its launch delay.
+    if (waiting) {
+      paint(start, true);
+      return;
+    }
 
-    // Every flap flip across the board (time + column for stereo pan), sorted,
-    // so the rAF loop can voice each as it comes due. The engine caps density.
+    const run = { rows: next, animationKey, animate, lastFrame: previous?.lastFrame ?? -Infinity };
+    playback.current = run;
+    let completion = start;
     const flapEvents: Array<{ t: number; col: number; cols: number }> = [];
     for (const cell of cells) {
-      const cols = rows[cell.rowIndex]?.digitCount ?? 0;
-      for (const tk of cell.timeline.ticks) flapEvents.push({ t: tk.dueMs, col: cell.cellIndex, cols });
+      const end = cell.startedAt + cell.timeline.completionMs;
+      if (end <= start) continue;
+      completion = Math.max(completion, end);
+      const cols = rows[cell.rowIndex]!.digitCount;
+      for (const tk of cell.timeline.ticks) {
+        const t = cell.startedAt + tk.dueMs;
+        if (t > run.lastFrame) flapEvents.push({ t, col: cell.cellIndex, cols });
+      }
     }
+    paint(start, true);
+    if (completion === start) {
+      onCompleteRef.current?.();
+      return;
+    }
+
     flapEvents.sort((a, b) => a.t - b.t);
     let soundCursor = 0;
-
-    if (!animate || completion <= 0) {
-      elapsedRef.current = completion;
-      drawRef.current({ cells, elapsedMs: completion }, true);
-      onCompleteRef.current?.();
-      return stop;
-    }
-
-    if (!visible) {
-      elapsedRef.current = 0;
-      drawRef.current({ cells, elapsedMs: 0 }, true);
-      return stop;
-    }
-
-    hasLaunchedRef.current = true;
-    const start = performance.now();
-    drawRef.current({ cells, elapsedMs: 0 }, true);
-
+    let raf: number;
     const tick = (now: number) => {
-      const elapsed = now - start;
-      elapsedRef.current = Math.min(elapsed, completion);
+      run.lastFrame = now;
       // Voice each flip that came due this frame (capped per frame; the engine
       // also slot-caps), so the riffle thickens with the cascade and pans by
       // column.
       let emitted = 0;
-      while (soundCursor < flapEvents.length && flapEvents[soundCursor]!.t <= elapsed) {
+      while (soundCursor < flapEvents.length && flapEvents[soundCursor]!.t <= now) {
         if (soundRef.current && emitted < 12) {
           const ev = flapEvents[soundCursor]!;
           playFlapClack({ column: ev.col, columns: ev.cols });
@@ -194,22 +186,19 @@ export function useFlapDisplay(
         }
         soundCursor++;
       }
-      if (elapsed >= completion) {
-        rafRef.current = null;
-        drawRef.current({ cells, elapsedMs: completion }, false);
+      paint(now, false);
+      if (now >= completion) {
         onCompleteRef.current?.();
         return;
       }
-      drawRef.current({ cells, elapsedMs: elapsed }, false);
-      rafRef.current = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tick);
     };
-    rafRef.current = requestAnimationFrame(tick);
-
-    return stop;
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [rows, timing, animate, animationKey, getAlphabet, visible, rootRef]);
 
   const redrawRef = useRef((fullRedraw = true) => {
-    drawRef.current({ cells: cellsRef.current, elapsedMs: elapsedRef.current }, fullRedraw);
+    drawRef.current(frame.current, fullRedraw);
   });
 
   return { redraw: redrawRef.current };

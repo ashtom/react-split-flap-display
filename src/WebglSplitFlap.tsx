@@ -8,6 +8,7 @@ import {
   layoutBoard,
   paintCard,
   resolveBoardTheme,
+  rowLayoutSignature,
 } from "./renderer/scene";
 import { rasterizeSvgIcon } from "./renderer/icon";
 import { type BoardFrame, useFlapDisplay } from "./renderer/useFlapDisplay";
@@ -256,7 +257,7 @@ function WebglBoard(props: ImperativeRendererProps) {
       const rect = rowLayout?.cells[cell.cellIndex];
       if (!rect || rect.hidden) continue;
       const atlasKey = (char: string) => (rect.highlight ? `\u0000${char}` : char);
-      const visual = sampleCell(cell.timeline, frame.elapsedMs);
+      const visual = sampleCell(cell.timeline, frame.now - cell.startedAt);
       if (!visual.flapping) {
         const entry = map.get(atlasKey(visual.char));
         if (entry) emitPiece(rect, entry, "full", 1, "top");
@@ -382,7 +383,7 @@ function WebglBoard(props: ImperativeRendererProps) {
       Math.round(layout.width),
       Math.round(layout.height),
       charSet().join(""),
-      rows.map((row) => row.highlightColumns.join(",")).join(";"),
+      rowLayoutSignature(rows),
       iconImageRef.current ? "icon" : "noicon",
     ].join("|");
     if (sig === measureSigRef.current) return false;

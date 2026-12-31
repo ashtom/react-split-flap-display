@@ -23,6 +23,7 @@ import {
   fitSplitFlapText,
   formatSplitFlapNumber,
   normalizeAlphabet,
+  splitCharacters,
 } from "./utils";
 import {
   type NormalizedRow,
@@ -150,7 +151,7 @@ export type SplitFlapLineUpdate = {
  * Imperative handle exposed via a ref on `SplitFlapDisplay`. Use it to drive
  * individual lines without re-rendering the whole board from props.
  *
- * - `setLine` rolls a single line to a new value; other rows may finish early or replay.
+ * - `setLine` rolls a single line without restarting other rows.
  * - `setLines` applies several line updates as one atomic batch with the configured
  *   row and cell delays.
  *
@@ -286,12 +287,12 @@ function normalizeColumnIndices(input: number[] | undefined, digitCount: number)
 function labelForRow(row: NormalizedRow): string {
   if (row.hiddenColumns.length === 0) return row.value;
   const hidden = new Set(row.hiddenColumns);
-  return Array.from(row.value).map((char, index) => (hidden.has(index) ? " " : char)).join("");
+  return splitCharacters(row.value).map((char, index) => (hidden.has(index) ? " " : char)).join("");
 }
 
 /** A row that renders as nothing but padding — the candidates to move around. */
 function isBlankRow(row: NormalizedRow): boolean {
-  for (const char of row.value) {
+  for (const char of splitCharacters(row.value)) {
     if (char !== row.padChar) return false;
   }
   return true;
@@ -343,7 +344,7 @@ function normalizeRows({
     const rowPad = config.padChar ?? defaultPad;
     const rowAlphabet = normalizeAlphabet(config.alphabet ?? defaultAlphabet, rowPad);
     const rowDigitCount = config.digitCount ?? digitCount;
-    const rowLength = config.length ?? rowDigitCount ?? String(config.value).length;
+    const rowLength = config.length ?? rowDigitCount ?? splitCharacters(String(config.value)).length;
     const rowTextAlign = config.textAlign ?? textAlign;
     const formatted = typeof config.value === "number"
       ? formatSplitFlapNumber(config.value, rowDigitCount ?? rowLength, {
@@ -352,12 +353,14 @@ function normalizeRows({
         padChar: rowPad === DEFAULT_PAD_CHAR ? "0" : rowPad,
       })
       : fitSplitFlapText(String(config.value), rowLength, rowPad, rowTextAlign);
-    const rowDigits = Array.from(formatted).length;
+    const rowDigits = splitCharacters(formatted).length;
 
     return {
       alphabet: rowAlphabet,
       className: config.className,
       digitCount: rowDigits,
+      min: config.min,
+      max: config.max,
       hiddenColumns: normalizeColumnIndices(config.hiddenColumns ?? hiddenColumns, rowDigits),
       highlightColumns: normalizeColumnIndices(config.highlightColumns ?? highlightColumns, rowDigits),
       padChar: rowPad,
@@ -452,7 +455,7 @@ function SplitFlapRow({
   icon?: ReactNode;
   iconBeforeChar?: string;
   iconCellIndex?: number | null;
-  onComplete?: () => void;
+  onComplete: (rowIndex: number) => void;
   row: NormalizedRow;
   rowClassName?: string;
   rowIndex: number;
@@ -463,27 +466,31 @@ function SplitFlapRow({
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const cellsRef = useRef<CellRefs[]>([]);
-  const settledValueRef = useRef<string>("".padStart(row.digitCount, row.padChar));
+  const settledValueRef = useRef<string>(row.padChar.repeat(row.digitCount));
   const animationRunRef = useRef(0);
   const previousAnimationKeyRef = useRef(animationKey);
   const hasLaunchedRef = useRef(false);
-  const previousDigitCountRef = useRef(row.digitCount);
+  // Timing changes apply to the next roll. Inline timing props must not
+  // cancel a running line when its parent updates a different one.
+  const timingRef = useRef(timing);
+  useIsomorphicLayoutEffect(() => { timingRef.current = timing; }, [timing]);
   const [visible, setVisible] = useState(!startWhenVisible);
   const finalValue = row.value;
   const cellAt = useCallback((index: number) => getCellRefs(cellsRef.current, index), []);
+  const hasIcon = Boolean(icon);
   const alphabetFor = useCallback(
     (digitIndex: number) => {
-      if (icon && digitIndex === iconCellIndex) {
+      if (hasIcon && digitIndex === iconCellIndex) {
         return alphabetWithIcon(row.alphabet, iconBeforeChar ?? "0");
       }
       return row.alphabet;
     },
-    [icon, iconBeforeChar, iconCellIndex, row.alphabet],
+    [hasIcon, iconBeforeChar, iconCellIndex, row.alphabet],
   );
 
   useIsomorphicLayoutEffect(() => {
     const initial = animate ? settledValueRef.current : finalValue;
-    const chars = Array.from(initial.padEnd(row.digitCount, row.padChar));
+    const chars = splitCharacters(initial);
     for (let i = 0; i < row.digitCount; i++) {
       const refs = cellAt(i);
       settleCell(refs, chars[i] ?? row.padChar);
@@ -514,13 +521,19 @@ function SplitFlapRow({
     const runId = animationRunRef.current + 1;
     animationRunRef.current = runId;
 
-    const digitCountChanged = previousDigitCountRef.current !== row.digitCount;
-    previousDigitCountRef.current = row.digitCount;
+    const finish = () => {
+      if (animationRunRef.current !== runId) return;
+      settledValueRef.current = finalValue;
+      hasLaunchedRef.current = true;
+      onComplete(rowIndex);
+    };
+
+    const timing = timingRef.current;
     const animationKeyChanged = animationKey !== previousAnimationKeyRef.current;
     previousAnimationKeyRef.current = animationKey;
 
     if (animationKeyChanged) {
-      const blanks = "".padStart(row.digitCount, row.padChar);
+      const blanks = row.padChar.repeat(row.digitCount);
       settledValueRef.current = blanks;
       for (let i = 0; i < row.digitCount; i++) {
         const refs = cellAt(i);
@@ -528,30 +541,28 @@ function SplitFlapRow({
       }
     }
 
-    if (!animate || digitCountChanged) {
-      settledValueRef.current = finalValue;
-      Array.from(finalValue).forEach((char, index) => settleCell(cellAt(index), char));
-      onComplete?.();
+    if (!animate) {
+      splitCharacters(finalValue).forEach((char, index) => settleCell(cellAt(index), char));
+      finish();
       return;
     }
 
     if (settledValueRef.current === finalValue && !row.rollEvenWhenSettled) {
-      Array.from(finalValue).forEach((char, index) => {
+      splitCharacters(finalValue).forEach((char, index) => {
         const refs = cellAt(index);
         if (refs.topText && refs.topText.textContent !== char) {
           settleCell(refs, char);
         }
       });
-      onComplete?.();
+      finish();
       return;
     }
 
     if (!visible) return;
 
-    const prevValue = settledValueRef.current;
-    settledValueRef.current = finalValue;
+    const previousChars = splitCharacters(settledValueRef.current);
+    const targetChars = splitCharacters(finalValue);
     const launchDelay = hasLaunchedRef.current ? 0 : timing.launchDelayMs;
-    hasLaunchedRef.current = true;
     const hidden = row.hiddenColumns.length > 0 ? new Set(row.hiddenColumns) : null;
 
     if (denseRowTimeline) {
@@ -573,8 +584,8 @@ function SplitFlapRow({
 
       for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
         if (hidden?.has(digitIndex)) continue;
-        const prevChar = prevValue[digitIndex] ?? row.padChar;
-        const targetChar = finalValue[digitIndex] ?? row.padChar;
+        const prevChar = previousChars[digitIndex] ?? row.padChar;
+        const targetChar = targetChars[digitIndex] ?? row.padChar;
         if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
 
         const refs = cellAt(digitIndex);
@@ -598,7 +609,9 @@ function SplitFlapRow({
         latestCompletionMs = Math.max(latestCompletionMs, plan.completionMs);
       }
 
-      for (const [dueMs, batch] of batches) {
+      // A late frame can flush multiple cells' ticks and settles at once.
+      // Map insertion order follows the cells, not their deadlines.
+      for (const [dueMs, batch] of [...batches].sort(([a], [b]) => a - b)) {
         const cancelTask = scheduleAnimationTask(dueMs, () => {
           if (animationRunRef.current !== runId) return;
           for (const tick of batch.ticks) {
@@ -620,12 +633,9 @@ function SplitFlapRow({
       }
 
       if (latestCompletionMs > 0) {
-        const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
-          if (animationRunRef.current === runId) onComplete?.();
-        });
-        cancelTasks.push(cancelComplete);
+        cancelTasks.push(scheduleAnimationTask(latestCompletionMs, finish));
       } else {
-        onComplete?.();
+        finish();
       }
 
       return () => {
@@ -639,8 +649,8 @@ function SplitFlapRow({
 
     for (let digitIndex = 0; digitIndex < row.digitCount; digitIndex++) {
       if (hidden?.has(digitIndex)) continue;
-      const prevChar = prevValue[digitIndex] ?? row.padChar;
-      const targetChar = finalValue[digitIndex] ?? row.padChar;
+      const prevChar = previousChars[digitIndex] ?? row.padChar;
+      const targetChar = targetChars[digitIndex] ?? row.padChar;
       if (prevChar === targetChar && !row.rollEvenWhenSettled) continue;
 
       const alphabet = alphabetFor(digitIndex);
@@ -680,10 +690,9 @@ function SplitFlapRow({
     }
 
     if (latestCompletionMs > 0) {
-      const cancelComplete = scheduleAnimationTask(latestCompletionMs, () => {
-        if (animationRunRef.current === runId) onComplete?.();
-      });
-      cancelTasks.push(cancelComplete);
+      cancelTasks.push(scheduleAnimationTask(latestCompletionMs, finish));
+    } else {
+      finish();
     }
 
     return () => {
@@ -697,7 +706,6 @@ function SplitFlapRow({
     cellAt,
     denseRowTimeline,
     finalValue,
-    icon,
     iconCellIndex,
     onComplete,
     row,
@@ -706,7 +714,6 @@ function SplitFlapRow({
     row.rollEvenWhenSettled,
     row.startDelayMs,
     rowIndex,
-    timing,
     visible,
   ]);
 
@@ -761,6 +768,30 @@ function SplitFlapRow({
   );
 }
 
+// Inline row props and previously overridden lines can be rebuilt on any render.
+// Preserve identity for equal rows so each renderer can keep its active work.
+function useStableRows(rows: NormalizedRow[]) {
+  const committed = useRef<NormalizedRow[]>([]);
+  const stable = useMemo(() => {
+    const previous = committed.current;
+    const next = rows.map((row, index) => {
+      const old = previous[index];
+      if (!old || old === row) return row;
+      const equal = (Object.keys(row) as (keyof NormalizedRow)[]).every((key) => {
+        const a = old[key];
+        const b = row[key];
+        return a === b || (Array.isArray(a) && Array.isArray(b)
+          && a.length === b.length && a.every((value, i) => value === b[i]));
+      });
+      return equal ? old : row;
+    });
+    return next.length === previous.length && next.every((row, i) => row === previous[i])
+      ? previous : next;
+  }, [rows]);
+  useIsomorphicLayoutEffect(() => { committed.current = stable; }, [stable]);
+  return stable;
+}
+
 function SplitFlapDisplayImpl({
   alphabet,
   animate = true,
@@ -813,7 +844,7 @@ function SplitFlapDisplayImpl({
     },
   }), []);
 
-  const effectiveRows = useMemo(() => {
+  const fittedRows = useMemo(() => {
     if (lineOverrides.size === 0) return normalizedRows;
     return normalizedRows.map((row, index) => {
       if (!lineOverrides.has(index)) return row;
@@ -822,6 +853,8 @@ function SplitFlapDisplayImpl({
       // letting the text wrap onto another line.
       const fitted = typeof override === "number"
         ? formatSplitFlapNumber(override, row.digitCount, {
+          min: row.min,
+          max: row.max,
           padChar: row.padChar === DEFAULT_PAD_CHAR ? "0" : row.padChar,
         })
         : fitSplitFlapText(String(override), row.digitCount, row.padChar, row.textAlign);
@@ -829,15 +862,16 @@ function SplitFlapDisplayImpl({
     });
   }, [normalizedRows, lineOverrides]);
 
+  const effectiveRows = useStableRows(fittedRows);
+  const autoStagger = automaticRowStaggerMs(normalizedRows);
   const resolvedTiming = useMemo(() => {
     const baseTiming = normalizeTiming(timing);
     if (timing?.rowStaggerMs !== undefined) return baseTiming;
     return {
       ...baseTiming,
-      rowStaggerMs: automaticRowStaggerMs(normalizedRows),
+      rowStaggerMs: autoStagger,
     };
-  }, [normalizedRows, timing]);
-  const completeRowsRef = useRef(new Set<number>());
+  }, [autoStagger, timing]);
   const label = ariaLabel ?? effectiveRows.map(labelForRow).join("\n");
   const denseRowTimeline = renderer === "dom-batched";
 
@@ -864,16 +898,40 @@ function SplitFlapDisplayImpl({
     return merged as CSSProperties;
   }, [style, seamLines, glyphShiftEm]);
 
-  useEffect(() => {
-    completeRowsRef.current = new Set();
-  }, [animationKey, effectiveRows]);
+  // Register the new rows before child passive effects can report completion.
+  // Keep finished rows across partial updates and count each batch only once.
+  const currentBatch = useRef({ rows: effectiveRows, animationKey, animate, renderer, finished: false });
+  const completed = useRef(new Set<number>());
+  const callback = useRef(onAnimationComplete);
+  useIsomorphicLayoutEffect(() => {
+    callback.current = onAnimationComplete;
+    const previous = currentBatch.current;
 
-  const handleRowComplete = useCallback((rowIndex: number) => {
-    completeRowsRef.current.add(rowIndex);
-    if (completeRowsRef.current.size >= effectiveRows.length) {
-      onAnimationComplete?.();
+    if (previous.animationKey !== animationKey || previous.animate !== animate || previous.renderer !== renderer) {
+      completed.current.clear();
+    } else if (previous.rows !== effectiveRows) {
+      for (const index of completed.current) {
+        if (previous.rows[index] !== effectiveRows[index]) completed.current.delete(index);
+      }
+    } else {
+      return;
     }
-  }, [effectiveRows.length, onAnimationComplete]);
+    currentBatch.current = { rows: effectiveRows, animationKey, animate, renderer, finished: false };
+  }, [animate, animationKey, renderer, effectiveRows, onAnimationComplete]);
+
+  const finishBatch = useCallback(() => {
+    if (currentBatch.current.finished) return;
+    currentBatch.current.finished = true;
+    callback.current?.();
+  }, []);
+  const handleRowComplete = useCallback((index: number) => {
+    completed.current.add(index);
+    if (completed.current.size === currentBatch.current.rows.length) finishBatch();
+  }, [finishBatch]);
+  useEffect(() => {
+    // Removing a row can leave only previously completed rows.
+    if (completed.current.size === effectiveRows.length) finishBatch();
+  }, [effectiveRows, finishBatch]);
 
   if (renderer === "canvas" || renderer === "webgl") {
     const ImperativeRenderer = renderer === "webgl" ? WebglSplitFlap : CanvasSplitFlap;
@@ -885,7 +943,7 @@ function SplitFlapDisplayImpl({
         className={className}
         icon={icon}
         iconPlacement={iconPlacement}
-        onAnimationComplete={onAnimationComplete}
+        onAnimationComplete={finishBatch}
         renderer={renderer}
         rows={effectiveRows}
         sound={sound}
@@ -918,8 +976,8 @@ function SplitFlapDisplayImpl({
             icon={icon}
             iconBeforeChar={placement?.beforeChar}
             iconCellIndex={placement?.cellIndex ?? null}
-            key={`${rowIndex}-${row.digitCount}`}
-            onComplete={() => handleRowComplete(rowIndex)}
+            key={`${renderer}-${rowIndex}-${row.digitCount}`}
+            onComplete={handleRowComplete}
             row={row}
             rowClassName={rowClassName}
             rowIndex={rowIndex}

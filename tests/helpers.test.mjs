@@ -40,3 +40,9 @@ test("DEFAULT_ALPHABET ends with the period and colon glyphs", () => {
   assert.ok(normalized.includes("."));
   assert.ok(normalized.includes(":"));
 });
+
+test("cell widths count whole emoji and combining characters", () => {
+  assert.deepEqual(normalizeAlphabet("👩🏽‍💻🇫🇷é"), [" ", "👩🏽‍💻", "🇫🇷", "é"]);
+  assert.equal(fitSplitFlapText("👩🏽‍💻ABC", 2), "👩🏽‍💻A");
+  assert.equal(formatSplitFlapNumber(5, 3, { padChar: "🟪" }), "🟪🟪5");
+});

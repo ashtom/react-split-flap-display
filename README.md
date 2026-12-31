@@ -25,7 +25,7 @@ export function Counter() {
 
 The counter shows `0042`. Change `value` to flip to a new number. A four-digit counter clamps values to the range 0 through 9999.
 
-`startWhenVisible={false}` starts the animation on mount. In 0.2.0, waiting for visibility can skip the first animation on WebGL and Canvas.
+`startWhenVisible={false}` starts the animation on mount. This also works around a [first-animation bug in npm 0.2.0](CHANGELOG.md#unreleased).
 
 ## Departure board
 
@@ -92,7 +92,7 @@ Use `seamLines={1}` for a thinner gap between the flap halves. See [styling](doc
 
 WebGL became the default in 0.2.0. It falls back to Canvas when WebGL is unavailable. Choose `renderer="canvas"` to use the 2D canvas directly, or `renderer="dom"` for per-cell markup and live CSS changes.
 
-The [renderer guide](docs/api.md#renderers) covers all five options and the [known issues in 0.2.0](docs/api.md#known-issues-in-020).
+The [renderer guide](docs/api.md#renderers) covers all five options.
 
 ## Sound
 
@@ -113,7 +113,7 @@ Open the URL printed by Vite. To try a dense board, append `?mode=text&renderer=
 - `pnpm test` builds the library and runs the Node tests.
 - `pnpm build:demo` builds the demo in `dist-demo/`.
 
-The visual tests check glyph alignment in Chromium, Firefox and WebKit. Install ImageMagick with `identify` and `convert` on your PATH before running these commands.
+The browser tests check glyph alignment, animation and hidden columns in Chromium, Firefox and WebKit. Install ImageMagick with `identify` and `convert` on your PATH before running these commands.
 
 ```sh
 pnpm exec playwright install chromium firefox webkit

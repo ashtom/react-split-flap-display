@@ -12,8 +12,18 @@ export type FormatNumberOptions = {
   padChar?: string;
 };
 
+let segmenter: Intl.Segmenter | undefined;
+
+// Keep alphabet entries, row widths and cell indices in the same units.
+// Plain board text takes the fast path without constructing a segmenter.
+export function splitCharacters(text: string): string[] {
+  if (/^[ -~♥]*$/.test(text) || typeof Intl.Segmenter !== "function") return Array.from(text);
+  segmenter ??= new Intl.Segmenter(undefined, { granularity: "grapheme" });
+  return Array.from(segmenter.segment(text), (part) => part.segment);
+}
+
 export function normalizeAlphabet(input: AlphabetInput = DEFAULT_ALPHABET, padChar = DEFAULT_PAD_CHAR): string[] {
-  const chars = Array.isArray(input) ? [...input] : Array.from(input);
+  const chars = typeof input === "string" ? splitCharacters(input) : input;
   const seen = new Set<string>();
   const result: string[] = [];
 
@@ -53,7 +63,8 @@ export function formatSplitFlapNumber(
   const max = options.max ?? (10 ** digits) - 1;
   const padChar = options.padChar ?? "0";
   const clamped = Math.min(Math.max(min, Math.trunc(value)), max);
-  return String(clamped).padStart(digits, padChar).slice(-digits);
+  const text = String(clamped).slice(-digits);
+  return padChar.repeat(digits - text.length) + text;
 }
 
 export function fitSplitFlapText(
@@ -63,7 +74,7 @@ export function fitSplitFlapText(
   textAlign: SplitFlapTextAlign = "left",
 ): string {
   const targetLength = Math.max(1, Math.trunc(length));
-  const chars = Array.from(value);
+  const chars = splitCharacters(value);
   if (chars.length >= targetLength) {
     return chars.slice(0, targetLength).join("");
   }

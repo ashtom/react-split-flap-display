@@ -1,6 +1,8 @@
 # SplitFlapDisplay API
 
-[Quick start](../README.md#quick-start) · [Props](#props) · [Line updates](#line-updates) · [Timing](#timing) · [Styling](#styling) · [Known issues](#known-issues-in-020)
+[Quick start](../README.md#quick-start) · [Props](#props) · [Line updates](#line-updates) · [Timing](#timing) · [Styling](#styling)
+
+This reference tracks `main`. See the [unreleased fixes](../CHANGELOG.md#unreleased) for differences from npm 0.2.0.
 
 Import `SplitFlapDisplay` from `@ashtom/react-split-flap-display` and load `@ashtom/react-split-flap-display/styles.css` once.
 
@@ -25,7 +27,7 @@ All props are optional. Row and cell indices are zero-based.
 | `startWhenVisible` | `true` | Observe visibility before the first animation. Set to `false` to start on mount. |
 | `visibilityThreshold` | `0.35` | IntersectionObserver threshold from 0 to 1. An initial intersecting entry can start playback below this ratio. |
 | `timing` | [Timing defaults](#timing) | Partial `SplitFlapTiming` object. |
-| `onAnimationComplete` | None | Completion callback. Static updates can also trigger it. See [limitations](#known-issues-in-020). |
+| `onAnimationComplete` | None | Fires once when all rows settle, including static updates. |
 | `sound` | `false` | Enable synthesized [flap sounds](#sound). |
 | `icon`, `iconPlacement` | None | Supply both to show an [icon](#icon-slot) during a roll. |
 | `seamLines` | `2` | Use `1` for the seam alone or `2` for the seam and shadow. |
@@ -38,7 +40,7 @@ All props are optional. Row and cell indices are zero-based.
 A `SplitFlapRowConfig` requires `value`. Each row can override `alphabet`, `digitCount`, `hiddenColumns`, `highlightColumns`, `padChar`, `rollEvenWhenSettled` and `textAlign`.
 
 - `length` sets the text width. For numbers, `digitCount` takes precedence.
-- `min` and `max` constrain numeric values supplied through props.
+- `min` and `max` constrain numbers passed through props, `setLine` and `setLines`.
 - `startDelayMs` adds a delay to that row, defaulting to zero.
 - `className` adds a class to that DOM row.
 
@@ -49,6 +51,8 @@ The default alphabet is `" ABCDEFGHIJKLMNOPQRSTUVWXYZ♥0123456789.:"`, includin
 ```tsx
 <SplitFlapDisplay value="Gate A-12" alphabet=" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-" />
 ```
+
+A character such as `🚀` occupies one cell. Browsers with `Intl.Segmenter` also keep combined characters such as `👩🏽‍💻` in one cell. Older browsers count Unicode code points.
 
 Animated rolls map missing characters to padding. Static rendering and the generated accessible label can retain the original input. Include every target character in your alphabet.
 
@@ -71,7 +75,9 @@ This moves the message to the middle row. `"center"` and `"bottom"` redistribute
 
 [Example using a React ref](../README.md#updating-lines)
 
-`setLine(line, value)` replaces one value. `setLines(updates)` commits all replacements in one render, preserving configured delays. Text is truncated to the existing width. Numbers use the width and padding but currently ignore row-specific `min` and `max`.
+`setLine(line, value)` replaces one value. `setLines(updates)` commits all replacements in one render, preserving configured delays. Text is truncated to the existing width. Numbers use the same width, padding, `min` and `max` as the row props.
+
+An update leaves other rows running on their original schedules. If updates overlap, `onAnimationComplete` fires once when the last active row settles. To replay unchanged values, change `animationKey`.
 
 Overrides apply by displayed index after vertical alignment. They take precedence over subsequent prop changes until replaced or the component remounts. Changing `animationKey` replays the values and keeps the overrides. Use props alone if the parent should always control the displayed values.
 
@@ -171,11 +177,3 @@ Import your overrides after the package stylesheet and pass `className="my-board
 - The component sets `--rsf-seam-lines` inline. Use the `seamLines` prop to change it.
 - DOM renderers support `--rsf-hidden-width`. Canvas and WebGL use 49% of the cell width for gaps.
 - `--rsf-glyph-shift` provides the DOM first-paint fallback. The client replaces it with a measured inline value. Canvas and WebGL measure glyphs separately.
-
-## Known issues in 0.2.0
-
-- WebGL and Canvas can skip the first animation while waiting for visibility. Set `startWhenVisible={false}` to start on mount.
-- Changing a line during playback can finish other rows early or replay cells with `rollEvenWhenSettled`.
-- DOM completion callbacks can repeat or be missed. Avoid relying on exactly one callback per update.
-- Moving hidden columns without changing board dimensions can leave Canvas and WebGL using the previous layout. Remount the display after changing the layout if needed.
-- Some glyphs, including many emoji, occupy two UTF-16 code units and can split across cells during animation.

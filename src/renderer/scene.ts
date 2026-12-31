@@ -101,6 +101,13 @@ export function resolveBoardTheme(el: HTMLElement): BoardTheme {
   };
 }
 
+// Two rows can have the same outer width but different gaps or cell positions.
+export function rowLayoutSignature(rows: NormalizedRow[]): string {
+  return JSON.stringify(rows.map((row) => [
+    row.digitCount, row.textAlign, row.hiddenColumns, row.highlightColumns,
+  ]));
+}
+
 export function layoutBoard(rows: NormalizedRow[], theme: BoardTheme): BoardLayout {
   const cw = theme.cellWidthPx;
   const ch = theme.cellHeightPx;

@@ -15,6 +15,8 @@ export type NormalizedRow = {
   alphabet: string[];
   className?: string;
   digitCount: number;
+  min?: number;
+  max?: number;
   /** Column indices (0-based) rendered as empty space instead of a flap card. */
   hiddenColumns: number[];
   /** Column indices (0-based) recolored with the highlight theme (e.g. delays). */
