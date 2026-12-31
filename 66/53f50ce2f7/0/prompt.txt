@@ -1,0 +1,25 @@
+Review this repo's codebase and documentation. What needs to be updated?
+
+---
+
+Fix the documentation first, archive outdated docs, make sure all references are fresh.
+
+---
+
+Review the README for AI slop.
+
+---
+
+Ok, but also remove the pointless use of em dashes. Write for developers in human language.
+
+---
+
+And the demo link doesn't work
+
+---
+
+Change the demo text to "The Git forge for agent-human collaboration". Also, select WebGL as default in the demo, hide the settings, and replace the ugly yellow tone with an exciting purple.
+
+---
+
+Erm, commit/push, don't wait for me

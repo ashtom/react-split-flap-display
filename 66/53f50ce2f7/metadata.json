@@ -1,0 +1,60 @@
+{
+  "cli_version": "0.14.2-nightly.202612240615.360fff117",
+  "checkpoint_id": "6653f50ce2f7",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 4,
+  "files_touched": [
+    "CHANGELOG.md",
+    "README.md",
+    "demo/main.tsx",
+    "demo/styles.css",
+    "docs/api.md",
+    "docs/archive/README.md",
+    "docs/archive/comparison-akira02.md",
+    "docs/archive/optimization.md",
+    "docs/archive/performance-profile.md",
+    "docs/archive/renderer_plan.md",
+    "docs/comparison-akira02.md",
+    "docs/optimization.md",
+    "docs/performance-profile.md",
+    "docs/renderer_plan.md",
+    "src/SplitFlapDisplay.tsx",
+    "src/styles.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/66/53f50ce2f7/0/metadata.json",
+      "transcript": "/66/53f50ce2f7/0/full.jsonl",
+      "compact_transcript": "/66/53f50ce2f7/0/transcript.jsonl",
+      "content_hash": "/66/53f50ce2f7/0/content_hash.txt",
+      "prompt": "/66/53f50ce2f7/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 161405,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2736455,
+    "output_tokens": 18348,
+    "api_call_count": 49
+  },
+  "redaction": {
+    "replacements": 42,
+    "layers": {
+      "betterleaks": 48,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 1,
+      "credentialed_uri": 12,
+      "custom": 0,
+      "entropy": 29,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    },
+    "custom_rules_active": 2
+  },
+  "written_by_commits": [
+    "a56d85e1ec9a6ea59d0633e02a8b1152aed6b420"
+  ]
+}
