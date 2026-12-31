@@ -19,19 +19,18 @@ import { SplitFlapDisplay } from "@ashtom/react-split-flap-display";
 import "@ashtom/react-split-flap-display/styles.css";
 
 export function Counter() {
-  return <SplitFlapDisplay value={42} digitCount={4} startWhenVisible={false} />;
+  return <SplitFlapDisplay value={42} digitCount={4} />;
 }
 ```
 
 The counter shows `0042`. Change `value` to flip to a new number. A four-digit counter clamps values to the range 0 through 9999.
 
-`startWhenVisible={false}` starts the animation on mount. This also works around a [first-animation bug in npm 0.2.0](CHANGELOG.md#unreleased).
+The first animation starts when the board enters view. Set `startWhenVisible={false}` to start on mount.
 
 ## Departure board
 
 ```tsx
 <SplitFlapDisplay
-  startWhenVisible={false}
   hiddenColumns={[5]}
   rows={[
     { value: "09:45 BERLIN  DELAYED", length: 21, highlightColumns: [14, 15, 16, 17, 18, 19, 20] },

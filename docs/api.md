@@ -2,8 +2,6 @@
 
 [Quick start](../README.md#quick-start) · [Props](#props) · [Line updates](#line-updates) · [Timing](#timing) · [Styling](#styling)
 
-This reference tracks `main`. See the [unreleased fixes](../CHANGELOG.md#unreleased) for differences from npm 0.2.0.
-
 Import `SplitFlapDisplay` from `@ashtom/react-split-flap-display` and load `@ashtom/react-split-flap-display/styles.css` once.
 
 ## Props
@@ -110,7 +108,6 @@ Times are in milliseconds. `iconTickMultiplier` scales the flip duration when th
 <SplitFlapDisplay
   value={1234}
   digitCount={4}
-  startWhenVisible={false}
   icon={<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="currentColor" /></svg>}
   iconPlacement={{ rowIndex: 0, cellIndex: 1, beforeChar: "0" }}
 />

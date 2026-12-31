@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## [0.2.1](https://github.com/ashtom/react-split-flap-display/releases/tag/v0.2.1) (2026-12-31, npm UTC)
+
+### Fixes
 
 - Canvas and WebGL now play the first animation when the display enters view.
 - Updating a line preserves the timing of other rows, even during a full rotation.
@@ -8,6 +10,8 @@
 - Canvas and WebGL recalculate the layout when hidden columns move.
 - Row widths and animations keep Unicode characters together. Batched DOM flips now settle in order after a delayed frame.
 - Numeric updates through `setLine` and `setLines` respect each row’s `min` and `max`.
+
+### Documentation
 
 - Added an [API reference](docs/api.md), corrected the demo and repository links, and [archived the design notes](docs/archive/README.md).
 
